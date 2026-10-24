@@ -5,8 +5,12 @@
 #
 #   retratos/*.json   um retrato por arquivo (fonte, escopo, nós e relações), enviado em ordem de nome
 #
-# --dry-run    a API confere cada retrato e devolve as contagens de uma carga de verdade
-#              (inclusive o que viraria stale), sem gravar nada
+# --dry-run    a API confere cada retrato e devolve as contagens e a lista de mudanças de uma carga
+#              de verdade (inclusive o que viraria stale), sem gravar nada
+#
+# Por retrato, além das contagens, saem o que mudaria (~, com o valor de antes) e o que viraria stale (-),
+# um fato por linha; o que entraria (+) só na contagem. Numa carga de verdade, sai também o id da carga,
+# que a consulta load_get e a página da carga no console usam.
 #
 # Variáveis:
 #   GRAPH_API_URL     panorama-graph-api (padrão: http://localhost:3200)
@@ -73,7 +77,13 @@ for f in "${files[@]}"; do
   if [[ "$status" == 200 ]]; then
     jq -r --arg f "$name" '
       def c(x): "+\(x.created) ~\(x.updated) =\(x.unchanged) stale \(x.stale)";
-      "✓ \($f): \(.source) \(.scope | tojson)\n    nós \(c(.counts.nodes))   relações \(c(.counts.relations))   referenciados \(.counts.referenced)"
+      def fact: if .node then "\(.node.type) \(.node.key)" else "\(.relation.from) -\(.relation.type)-> \(.relation.to)" end;
+      def was: [(.before.evidence // empty | "evidência era \(.)"), (.before.state // empty | "estado era \(.)"),
+                (.before.status // empty | "tinha saído do retrato"), (.before.props // {} | to_entries[] | "\(.key) era \(.value | tojson)")]
+               | join("; ");
+      "✓ \($f): \(.source) \(.scope | tojson)\(if .dryRun then "" else "   carga \(.loadId)" end)\n    nós \(c(.counts.nodes))   relações \(c(.counts.relations))   referenciados \(.counts.referenced)",
+      (.changes // [] | map(select(.change == "updated"))[] | "    ~ \(fact) (\(was))"),
+      (.changes // [] | map(select(.change == "stale"))[] | "    - \(fact) (\(.evidence))")
     ' "$body"
     continue
   fi

@@ -107,11 +107,12 @@ Siga [referencias/retratos.md](referencias/retratos.md): um arquivo por fonte e 
 <skill>/scripts/enviar.sh --dry-run carga-grafo
 ```
 
-A API confere cada retrato como numa carga de verdade e não grava nada. Antes, o script confere se a API tem o dry-run. Uma versão antiga ignoraria o parâmetro e gravaria, então nesse caso o script para sem enviar nada, e a API precisa ser atualizada. O dry-run devolve, por retrato, quantos nós e relações seriam criados, alterados, mantidos e tirados (`stale`). Trate assim:
+A API confere cada retrato como numa carga de verdade e não grava nada. Antes, o script confere se a API tem o dry-run. Uma versão antiga ignoraria o parâmetro e gravaria, então nesse caso o script para sem enviar nada, e a API precisa ser atualizada. O dry-run devolve, por retrato, quantos nós e relações seriam criados, alterados, mantidos e tirados (`stale`), e a lista do que mudaria: o script mostra cada fato alterado (`~`, com o valor de antes) e cada um que viraria `stale` (`-`). Trate assim:
 
 - **`422 invalid_snapshot`:** `details.errors` diz o fato e o motivo (propriedade, valor ou par fora do modelo, ou fato sem evidência). Corrija o retrato ou leve o fato para as lacunas.
 - **`409 outdated_snapshot`:** o escopo já tem um retrato mais novo. Ou a fonte é de outro produtor (pare e avise), ou o `observedAt` ficou para trás (use o momento da leitura).
-- **`stale` maior que zero:** o retrato atual tem fatos que este não tem. Ou eles sumiram da fonte, ou a leitura ficou incompleta. Descubra qual dos dois antes de seguir.
+- **Cada fato `-` (viraria `stale`):** é o que o retrato anterior da mesma fonte e escopo afirmava e este não repete. Confira um por um: ou a coisa deixou mesmo de existir na fonte (siga, e diga à pessoa o que sai), ou faltou na leitura (volte à fase 4 e leia de novo). Nunca envie um `stale` sem saber qual dos dois é.
+- **Cada fato `~` (mudaria):** confira se a evidência ou a propriedade nova é a certa. Uma linha de código que só andou é normal; um valor diferente pede a evidência.
 - **`referenced`:** nós que ninguém declarou ainda. É normal para o que outra fonte vai declarar. Se o nó já existe com outra chave, a chave está errada.
 
 ### 7. Enviar, com confirmação
@@ -129,6 +130,8 @@ Só com a confirmação:
 ```
 
 Rode de novo. A segunda vez deve vir só com `unchanged` (`=`), porque a carga é idempotente com o mesmo `observedAt`.
+
+Cada retrato gravado mostra o id da carga. Na página Fontes do console, a carga abre com o que ela mudou, e quem cura confirma ou rejeita ali os fatos inferidos. Pelo MCP ou pelo REST, a mesma lista vem de `load_get` com o id.
 
 Depois, abra a ficha de um componente no console, ou use `component_get`. Confira dono, sistema, API, consumidores e bancos, cada um com a fonte.
 
