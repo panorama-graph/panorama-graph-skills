@@ -16,6 +16,7 @@ O `enviar.sh` envia os arquivos em ordem de nome. A ordem entre fontes não impo
   "source": "openapi",
   "scope": { "component": "orders-api" },
   "observedAt": "2026-10-23T12:00:00Z",
+  "state": "inferred",
   "evidenceBase": "shop/orders-api@3f2c9e1a7b5d4c3e2f1a0b9c8d7e6f5a4b3c2d1e:",
   "revision": { "component": "component:orders-api", "commit": "3f2c9e1a7b5d4c3e2f1a0b9c8d7e6f5a4b3c2d1e", "version": "1.4.0" },
   "nodes": [
@@ -40,6 +41,7 @@ O `enviar.sh` envia os arquivos em ordem de nome. A ordem entre fontes não impo
 |---|---|
 | `source`, `scope` | Os do assunto, pela tabela de [o-que-importar.md](o-que-importar.md). O escopo é um objeto de textos |
 | `observedAt` | O momento da leitura, em ISO 8601 com fuso, o mesmo em todos os retratos da rodada. Numa rodada nova, um momento novo. Ele precisa ser mais novo que a última carga do escopo (o `sources_status` mostra a última), ou a API recusa com `409` |
+| `state` | Sempre `inferred`: quem leu a fonte foi um agente de IA, e o que ele afirma é contexto até uma pessoa confirmar. Uma API que não conhece o campo recusa o retrato com `400`: atualize a API |
 | `evidenceBase` | O prefixo comum das evidências do retrato. A evidência de cada fato é a concatenação dele com a do item |
 | `revision` | Só nos retratos das fontes de build (`build-manifest`, `openapi`, `asyncapi`, `http-clients`, `data-access`, `sbom`, `pact`), com o componente, o commit lido e a versão do artefato. Diz de que versão o retrato é. O escopo continua sem `commit`: é a linha principal |
 | `producer` | Não use. Ele diz que programa montou o retrato e em que versão, e é dos adaptadores |
@@ -64,7 +66,7 @@ Qualquer uma destas, violada, recusa o retrato inteiro com `422`:
 - **Propriedades só do modelo, dentro de `props`.** Cada uma com o tipo certo e, quando há lista fechada, com um valor aceito. Uma propriedade com `null` é ignorada. Uma fora do modelo recusa o retrato.
 - **Nada repetido.** O mesmo nó duas vezes, ou a mesma relação (mesmo tipo, mesmas pontas e mesmas propriedades de identidade) duas vezes, recusa o retrato.
 - **Pares válidos.** `from` e `to` precisam ser de um dos pares da relação, pelo tipo do nó: `OWNED_BY` vai do componente para o time, e nunca ao contrário.
-- **Sem `state`.** Tudo o que entra pelo `/ingest` é `observed`.
+- **`state` vale para o retrato inteiro.** Só `observed` e `inferred` são aceitos; `confirmed` é de uma pessoa.
 
 ## Chaves
 
