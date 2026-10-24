@@ -31,11 +31,12 @@ A skill traz, em [produto/](produto/), os documentos do panorama-graph na versã
 1. **As fontes são só de leitura.** Nenhum comando escreve, commita, instala, aplica ou reinicia algo num repositório, cluster, catálogo ou diretório. Só valem leituras: `git log`, `kubectl get`, `gh api` com GET, `helm get values`. Antes de usar um acesso com credencial (cluster, nuvem, diretório), diga à pessoa o que vai ler e espere o sim.
 2. **Nada sem evidência.** Cada fato aponta onde foi visto: `repo@commit:caminho#L42`, a URL do registro, ou o objeto no cluster. Sem evidência, o fato fica de fora e vai para o `LACUNAS.md`.
 3. **Nada inventado.** Não deduza dono pelo nome do repositório, versão por convenção nem tópico pelo nome da classe. Placeholder sem valor (`${...}`), caminho montado em execução e tipo genérico sem resolução são lacunas, com o trecho.
-4. **A fonte e o escopo do sistema que viu o fato**, iguais aos do adaptador do assunto ([referencias/o-que-importar.md](referencias/o-que-importar.md)). Nunca `manual`, `seed`, `agente` ou o nome desta skill. O retrato é sempre `"state": "inferred"`: quem o montou foi um agente, e só uma pessoa confirma. Quando o adaptador do assunto passar a publicar a mesma fonte e escopo, o retrato dele substitui este, como `observed`.
-5. **As chaves pelas receitas** do modelo. Com o grafo no ar, procure antes se o nó já existe e reaproveite a chave dele (fase 4).
-6. **Sem segredos.** Nenhuma senha, token ou string de conexão completa entra num retrato. De um banco, só o servidor e o nome; de uma URL de repositório, nada antes do host.
-7. **Retrato completo.** Cada envio substitui o retrato anterior da mesma fonte e escopo, e o que ficou de fora vira `stale`. Um `stale` que ninguém esperava no dry-run quer dizer que falta algo no retrato.
-8. **Nada é gravado sem confirmação.** Mostre o dry-run e as lacunas, e só envie quando a pessoa disser que pode.
+4. **A fonte e o escopo do sistema que viu o fato**, iguais aos do adaptador do assunto ([referencias/o-que-importar.md](referencias/o-que-importar.md)). Nunca `manual`, `seed`, `agente` ou o nome desta skill. Quando o adaptador do assunto passar a publicar a mesma fonte e escopo, o retrato dele substitui este.
+5. **O estado é de quem decidiu o fato.** Se uma ferramenta determinística gerou os fatos (um SBOM do Syft ou do plugin CycloneDX, um export do diretório, a saída de um `kubectl get` convertida por script, sem escolha do agente), o retrato é `observed`. Se o agente leu o código ou a configuração e ele mesmo decidiu o relacionamento (um cliente HTTP, um tópico, um dono), o retrato é `inferred`, e só uma pessoa confirma. O estado vale para o retrato inteiro: com um fato decidido pelo agente, o retrato todo é `inferred`. Na dúvida, `inferred`.
+6. **As chaves pelas receitas** do modelo. Com o grafo no ar, procure antes se o nó já existe e reaproveite a chave dele (fase 4).
+7. **Sem segredos.** Nenhuma senha, token ou string de conexão completa entra num retrato. De um banco, só o servidor e o nome; de uma URL de repositório, nada antes do host.
+8. **Retrato completo.** Cada envio substitui o retrato anterior da mesma fonte e escopo, e o que ficou de fora vira `stale`. Um `stale` que ninguém esperava no dry-run quer dizer que falta algo no retrato.
+9. **Nada é gravado sem confirmação.** Mostre o dry-run e as lacunas, e só envie quando a pessoa disser que pode.
 
 ## Entradas
 
@@ -117,7 +118,7 @@ A API confere cada retrato como numa carga de verdade e não grava nada. Antes, 
 
 Mostre à pessoa:
 
-- o resumo do dry-run por retrato;
+- o resumo do dry-run por retrato, com o estado (`observed` ou `inferred`) e o motivo;
 - o `LACUNAS.md`;
 - de cada assunto, de onde vieram os fatos.
 

@@ -41,7 +41,7 @@ O `enviar.sh` envia os arquivos em ordem de nome. A ordem entre fontes não impo
 |---|---|
 | `source`, `scope` | Os do assunto, pela tabela de [o-que-importar.md](o-que-importar.md). O escopo é um objeto de textos |
 | `observedAt` | O momento da leitura, em ISO 8601 com fuso, o mesmo em todos os retratos da rodada. Numa rodada nova, um momento novo. Ele precisa ser mais novo que a última carga do escopo (o `sources_status` mostra a última), ou a API recusa com `409` |
-| `state` | Sempre `inferred`: quem leu a fonte foi um agente de IA, e o que ele afirma é contexto até uma pessoa confirmar. Uma API que não conhece o campo recusa o retrato com `400`: atualize a API |
+| `state` | De quem decidiu os fatos ([regra 5 da skill](../SKILL.md#regras)). `observed` quando uma ferramenta determinística os gerou e o retrato só os converte; `inferred` quando o agente leu e decidiu, o que é o caso da maioria dos assuntos lidos do código. Com um fato decidido pelo agente, o retrato inteiro é `inferred`. Uma API que não conhece o campo recusa o retrato com `400`: atualize a API |
 | `evidenceBase` | O prefixo comum das evidências do retrato. A evidência de cada fato é a concatenação dele com a do item |
 | `revision` | Só nos retratos das fontes de build (`build-manifest`, `openapi`, `asyncapi`, `http-clients`, `data-access`, `sbom`, `pact`), com o componente, o commit lido e a versão do artefato. Diz de que versão o retrato é. O escopo continua sem `commit`: é a linha principal |
 | `producer` | Não use. Ele diz que programa montou o retrato e em que versão, e é dos adaptadores |
