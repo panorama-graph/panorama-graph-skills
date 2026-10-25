@@ -14,7 +14,7 @@
 #
 # Variáveis:
 #   GRAPH_API_URL     panorama-graph-api (padrão: http://localhost:3200)
-#   GRAPH_API_TOKEN   token da instância, mandado como Authorization: Bearer (o INGEST_TOKEN ou um JWT
+#   GRAPH_TOKEN   token da instância, mandado como Authorization: Bearer (o INGEST_TOKEN ou um JWT
 #                     de um emissor confiável); sem ele, nada vai no cabeçalho
 #
 # Precisa de curl e jq. Saída 0: tudo gravado (ou conferido); 1: algum retrato recusado ou erro de uso.
@@ -45,7 +45,7 @@ api="${api%/}"
 url="$api/v1/ingest"
 $dry && url="$url?dryRun=true"
 auth=()
-[[ -n "${GRAPH_API_TOKEN:-}" ]] && auth=(-H "authorization: Bearer $GRAPH_API_TOKEN")
+[[ -n "${GRAPH_TOKEN:-}" ]] && auth=(-H "authorization: Bearer $GRAPH_TOKEN")
 
 # Uma API sem dry-run ignoraria o parâmetro e gravaria: confere no OpenAPI dela antes de mandar qualquer retrato.
 if $dry; then

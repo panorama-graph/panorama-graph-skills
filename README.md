@@ -37,7 +37,7 @@ Para a ingestão, peça ao agente, por exemplo: "o que dá para importar no pano
 
 ```bash
 skills/panorama-graph-ingestao/scripts/enviar.sh --dry-run carga-grafo
-GRAPH_API_URL=http://graph-api.interno:3200 GRAPH_API_TOKEN=... skills/panorama-graph-ingestao/scripts/enviar.sh carga-grafo
+GRAPH_API_URL=http://graph-api.interno:3200 GRAPH_TOKEN=... skills/panorama-graph-ingestao/scripts/enviar.sh carga-grafo
 ```
 
 Para a carga manual, peça ao agente, por exemplo: "carregue no panorama-graph os repositórios em `~/projetos/loja`, sem mexer neles". Ele segue a skill: descobre, gera em `./carga-grafo`, valida, mostra as lacunas e pede confirmação antes de importar. Um exemplo completo da pasta gerada está em [exemplos/carga-grafo/](skills/panorama-graph-carga-manual/exemplos/carga-grafo/).

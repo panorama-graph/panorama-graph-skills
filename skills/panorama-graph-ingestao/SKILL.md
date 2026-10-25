@@ -42,7 +42,7 @@ A skill traz, em [produto/](produto/), os documentos do panorama-graph na versã
 
 Pergunte só o que não estiver claro:
 
-- **A API.** O padrão é `http://localhost:3200` (`GRAPH_API_URL`). O token vai em `GRAPH_API_TOKEN` quando a instância exige: veja a fase 1.
+- **A API.** O padrão é `http://localhost:3200` (`GRAPH_API_URL`). O token vai em `GRAPH_TOKEN` quando a instância exige: veja a fase 1.
 - **O que importar.** Pode ser uma lista de assuntos ou "tudo o que der" de um conjunto de fontes: caminhos de repositórios, um cluster, um catálogo, um export.
 - **Onde gravar a carga.** O padrão é `./carga-grafo`, fora dos repositórios lidos.
 
@@ -67,7 +67,7 @@ Um retrato só existe se houver de onde tirá-lo. Um retrato vazio diz ao grafo 
   - `mode: sso` exige token em tudo;
   - mesmo no modo anônimo, a escrita pode exigir o token de ingestão.
   
-  O dry-run da fase 6 dá `401` se faltar o token. Peça o token à pessoa e use-o só pela variável `GRAPH_API_TOKEN`, sem gravá-lo em arquivo.
+  O dry-run da fase 6 dá `401` se faltar o token. Peça o token à pessoa e use-o só pela variável `GRAPH_TOKEN`, sem gravá-lo em arquivo.
 - `sources_status` (`POST <api>/v1/queries/sources_status`, ou a ferramenta do MCP `panorama-graph`): as fontes e escopos que já existem, de quem são (`producer`) e de quando é a última carga. Uma fonte publicada por um adaptador fica de fora da carga.
 
 ### 2. Combinar o que importar

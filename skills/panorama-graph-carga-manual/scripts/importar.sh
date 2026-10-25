@@ -13,6 +13,7 @@
 # Variáveis:
 #   RECEIVER_URL    graph-receiver (padrão: http://localhost:3210)
 #   GRAPH_API_URL   panorama-graph-api, para o graph-seed (padrão: http://localhost:3200)
+#   GRAPH_TOKEN     token da instância, para o graph-seed, quando ela exige (o INGEST_TOKEN ou um JWT aceito)
 #   GRAPH_SEED      comando do graph-seed, que recebe a pasta e as opções
 #                   (padrão: a imagem dos adaptadores pelo docker, panorama-graph-adapters:local,
 #                   ou ADAPTERS_IMAGE)
@@ -91,7 +92,7 @@ if [[ -d "$dir/organizacao" ]] && compgen -G "$dir/organizacao/*.yaml" >/dev/nul
     $GRAPH_SEED "$dir/organizacao" "${args[@]}" || failed=1
   else
     command -v docker >/dev/null || { echo "erro: sem docker; informe GRAPH_SEED (ex.: 'pnpm --dir <adapters> run graph-seed')" >&2; exit 1; }
-    docker run --rm --network host -e GRAPH_API_URL -v "$dir/organizacao:/carga:ro" "$ADAPTERS_IMAGE" \
+    docker run --rm --network host -e GRAPH_API_URL -e GRAPH_TOKEN -v "$dir/organizacao:/carga:ro" "$ADAPTERS_IMAGE" \
       graph-seed /carga "${args[@]}" || failed=1
   fi
 fi
