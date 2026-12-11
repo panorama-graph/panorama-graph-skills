@@ -142,7 +142,8 @@ Opções do envio ao receptor. O `importar.sh` as lê e não as envia como arqui
 
 | Opção | Quando usar |
 |---|---|
-| `kind` | `service` (padrão), `bff`, `frontend`, `job`, `library` |
+| `kind` | A natureza: `service` (padrão), `job`, `web`, `mobile`, `terminal`, `library`. `bff` e `frontend` são nomes antigos: um BFF é `service` com `type` |
+| `type` | O tipo do componente no vocabulário da organização (`bff`, `domain-service`), quando declarado. Vira `OF_TYPE` para `component-type:<type>`; o tipo em si (nome, camada, alcance) vai no `catalogo.yaml` |
 | `service` | Nome de serviço, se não houver `application.json` |
 | `component`, `host`, `commit` | Se o `manifest.json` não tiver o repositório ou o commit |
 | `version` | Versão do artefato, se não estiver no manifesto |

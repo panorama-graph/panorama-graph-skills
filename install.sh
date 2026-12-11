@@ -44,8 +44,9 @@ SKILLS_DIR="$REPO_DIR/skills"
 ADAPTERS_REPO="https://codeload.github.com/panorama-graph/panorama-graph-adapters/tar.gz"
 SCHEMA_SKILLS=(panorama-graph-carga-manual)
 PRODUCT_RAW="https://raw.githubusercontent.com/panorama-graph/panorama-graph"
-PRODUCT_SKILLS=(panorama-graph-ingestao)
-PRODUCT_FILES=(api/MODELO.md api/ADAPTADOR.md api/PROVENIENCIA.md sdks/key-recipes.json)
+PRODUCT_SKILLS=(panorama-graph-ingestao panorama-graph-adaptador panorama-graph-modelo)
+# caminho no produto[:nome na skill]; sem nome, o do arquivo
+PRODUCT_FILES=(api/MODELO.md api/ADAPTADOR.md api/PROVENIENCIA.md sdks/key-recipes.json sdks/typescript/README.md:SDK.md)
 
 claude=false
 agents=false
@@ -168,6 +169,8 @@ place() {
     echo "link:     $target -> $SKILLS_DIR/$s"
   else
     cp -RL "$SKILLS_DIR/$s" "$target"
+    # As dependências instaladas para rodar um exemplo ficam fora da cópia.
+    find "$target" \( -name node_modules -o -name package-lock.json \) -prune -exec rm -rf {} +
     echo "copiada:  $target"
   fi
 }
@@ -203,12 +206,16 @@ fetch_product() {
   if [[ -z "$product_cache" ]]; then
     product_cache="$(mktemp -d)"
     trap 'rm -rf "${schemas_tmp:-}" "$product_cache"' EXIT
-    for f in "${PRODUCT_FILES[@]}"; do
+    local entry name
+    for entry in "${PRODUCT_FILES[@]}"; do
+      f="${entry%%:*}"
+      name="$(basename "$f")"
+      [[ "$entry" == *:* ]] && name="${entry#*:}"
       if [[ -n "$product_dir" ]]; then
-        cp "$product_dir/$f" "$product_cache/" \
+        cp "$product_dir/$f" "$product_cache/$name" \
           || { echo "erro: $product_dir não tem $f" >&2; exit 1; }
       else
-        curl -fsSL "$PRODUCT_RAW/$product_ref/$f" -o "$product_cache/$(basename "$f")" \
+        curl -fsSL "$PRODUCT_RAW/$product_ref/$f" -o "$product_cache/$name" \
           || { echo "erro: não consegui baixar $f do panorama-graph ($product_ref); use --product-dir" >&2; exit 1; }
       fi
     done

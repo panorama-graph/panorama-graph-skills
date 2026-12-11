@@ -1,0 +1,20 @@
+{
+  "name": "adaptador-diretorio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Exemplo da skill panorama-graph-adaptador: publica no panorama-graph os grupos e as pessoas de um export do diretório em CSV",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "lint": "tsc",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@panorama-graph/sdk": "^0.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

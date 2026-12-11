@@ -5,11 +5,13 @@ Skills para agentes de IA (Claude Code, Copilot no VS Code e outros que leem o f
 | Skill | O que faz | Requisitos |
 |---|---|---|
 | [panorama-graph-ingestao](skills/panorama-graph-ingestao/SKILL.md) | Ensina o agente a alimentar o grafo pela ingestão nativa da API (`POST /v1/ingest`), **sem modificar nada**. Conhece o modelo e explica o que pode ser importado e de onde. Descobre os fatos com evidência no código, na configuração e nos acessos que tiver (`gh`, `glab`, `kubectl`, `helm`, CLIs da nuvem, MCPs, catálogo, diretório). Monta um retrato por fonte e escopo, confere por dry-run e envia com confirmação | A API do grafo no ar, numa versão com dry-run na ingestão; `curl` e `jq` |
+| [panorama-graph-modelo](skills/panorama-graph-modelo/SKILL.md) | Explica os conceitos do modelo e ajuda a decidir **como representar a organização** no grafo: domínio, sistema ou componente; natureza (`kind`) ou tipo da organização; canal ou componente; times e níveis; APIs, tópicos e versões; recursos, bancos e datasets. Liga cada pergunta da organização aos fatos que ela exige e à consulta que a responde, e entrega um mapa de modelagem com as lacunas. Não carrega nada | Nenhum; com o grafo no ar, revisa a modelagem pelas consultas |
+| [panorama-graph-adaptador](skills/panorama-graph-adaptador/SKILL.md) | Ajuda a **implementar um adaptador**: um programa que lê uma fonte da organização (diretório, catálogo, CMDB, inventário da nuvem) e publica os fatos dela no grafo a cada execução. Em TypeScript, com o SDK `@panorama-graph/sdk`; em outra linguagem, pelo REST. Cobre a escolha da fonte e do escopo, o mapeamento para o modelo, a tradução como função pura, o tratamento das respostas, os testes e a operação. Traz um adaptador de exemplo completo | Node.js 22 para o exemplo; a API do grafo no ar para o dry-run |
 | [panorama-graph-carga-manual](skills/panorama-graph-carga-manual/SKILL.md) | Alimenta o grafo com a arquitetura real de repositórios que ainda não usam os adaptadores, **sem modificar os projetos**: o agente explora cada repositório, gera o pacote `build/architecture` de cada componente (pelo plugin Gradle aplicado por init script, quando dá, e pela leitura do código no que faltar) e o YAML do `graph-seed` para a organização, valida por dry-run e importa com confirmação | Uma instância do grafo no ar (API e `graph-receiver`), `curl` e `jq`; `docker` com a imagem dos adaptadores (ou `GRAPH_SEED`) para a organização; para projetos Gradle, o plugin publicado num repositório Maven |
 
 A **ingestão** é a skill geral: ela só depende da API e de nenhuma outra peça. A **carga manual** gera os artefatos de build e os envia pelo receptor, com a mesma tradução que o plugin Gradle usa. Vale quando se quer o mesmo resultado que o plugin vai dar, em projetos Gradle.
 
-As duas são para experimentar o grafo. Ela é um retrato do commit lido e não acompanha o código: para isso, adote os adaptadores ([guia de adoção](https://github.com/panorama-graph/panorama-graph/blob/main/ADOCAO.md)). Como usa as mesmas fontes e os mesmos escopos dos adaptadores, o primeiro envio real substitui a carga manual.
+A ingestão e a carga manual são para experimentar o grafo. A carga é um retrato do commit lido e não acompanha o código: para isso, adote os adaptadores ([guia de adoção](https://github.com/panorama-graph/panorama-graph/blob/main/ADOCAO.md)) ou, para uma fonte que nenhum deles lê, escreva um com a skill de adaptador. Como usa as mesmas fontes e os mesmos escopos dos adaptadores, o primeiro envio real substitui a carga manual.
 
 ## Instalação
 
@@ -27,7 +29,7 @@ git clone https://github.com/panorama-graph/panorama-graph-skills.git && cd pano
 
 Com os dois, a skill é copiada para `~/.agents/skills` e `~/.claude/skills/<skill>` vira um link para ela. `./install.sh --help` lista as opções (`--list`, `--uninstall`).
 
-A skill de ingestão traz os documentos do modelo do [panorama-graph](https://github.com/panorama-graph/panorama-graph): `MODELO.md`, `ADAPTADOR.md`, `PROVENIENCIA.md` e os casos das receitas de chave. O instalador os baixa (com `curl`) para `skills/<skill>/produto/`. `--product-ref <tag>` fixa a versão, e `--product-dir <pasta>` copia de uma cópia local do produto.
+As skills de ingestão, de adaptador e de modelo trazem os documentos do modelo do [panorama-graph](https://github.com/panorama-graph/panorama-graph): `MODELO.md`, `ADAPTADOR.md`, `PROVENIENCIA.md`, os casos das receitas de chave e o README do SDK (como `SDK.md`). O instalador os baixa (com `curl`) para `skills/<skill>/produto/`. `--product-ref <tag>` fixa a versão, e `--product-dir <pasta>` copia de uma cópia local do produto.
 
 A skill de carga manual usa os schemas dos formatos de build, que são do [repositório dos adaptadores](https://github.com/panorama-graph/panorama-graph-adapters/tree/main/schemas): o instalador os baixa (com `curl` e `tar`) para `skills/<skill>/schemas/` e os leva junto na cópia. Por padrão vêm do `main`; `--schemas-ref <tag>` fixa uma versão, e `--schemas-dir <pasta>` copia de uma cópia local dos adaptadores, sem rede. No Windows, rode o instalador pelo Git Bash.
 
@@ -48,4 +50,14 @@ Para importar uma pasta de carga sem o agente:
 skills/panorama-graph-carga-manual/scripts/importar.sh --dry-run carga-grafo
 RECEIVER_URL=http://graph-receiver.interno:3210 GRAPH_API_URL=http://graph-api.interno:3200 \
   skills/panorama-graph-carga-manual/scripts/importar.sh carga-grafo
+```
+
+Para a modelagem, pergunte ao agente, por exemplo: "como represento um BFF e o app no grafo?" ou "desenhe como a nossa estrutura de tribos, domínios e camadas entra no panorama-graph". Ele responde pelo `MODELO.md` da versão instalada e, no desenho, entrega o mapa de modelagem e as lacunas. Um exemplo está em [exemplos/mapa-de-modelagem.md](skills/panorama-graph-modelo/exemplos/mapa-de-modelagem.md).
+
+Para um adaptador, peça ao agente, por exemplo: "escreva um adaptador que publique no panorama-graph os times e as pessoas do nosso Entra ID" ou "quero manter os donos e os domínios do CMDB atualizados no grafo, em Python". Ele segue a skill: desenha a fonte, o escopo e o mapeamento e os mostra antes do código; escreve a tradução como função pura, com testes; e confere o retrato por dry-run numa instância de teste. O exemplo completo, em TypeScript com o SDK, está em [exemplos/adaptador-diretorio/](skills/panorama-graph-adaptador/exemplos/adaptador-diretorio/):
+
+```bash
+cd skills/panorama-graph-adaptador/exemplos/adaptador-diretorio
+npm install && npm run lint && npm test
+GRAPH_API_URL=http://localhost:3200 DIRETORIO_DIR=fixtures TENANT=example npm start -- --dry-run
 ```

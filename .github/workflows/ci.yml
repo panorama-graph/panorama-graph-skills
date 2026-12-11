@@ -14,3 +14,17 @@ jobs:
       - run: bash -n install.sh && for f in skills/*/scripts/*.sh; do bash -n "$f"; done
       - run: ./install.sh --project "$RUNNER_TEMP" --claude --agents
       - run: ls "$RUNNER_TEMP"/.agents/skills/panorama-graph-carga-manual/schemas/manifest.schema.json
+      - run: ls "$RUNNER_TEMP"/.agents/skills/panorama-graph-adaptador/produto/SDK.md "$RUNNER_TEMP"/.agents/skills/panorama-graph-modelo/produto/MODELO.md
+
+  exemplo-adaptador:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/panorama-graph-adaptador/exemplos/adaptador-diretorio
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm install
+      - run: npm run lint
+      - run: npm test

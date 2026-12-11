@@ -1,0 +1,4 @@
+login,nome,email,grupo,papel,lider
+maria.silva,Maria Silva,maria.silva@example.com,orders-team,Tech Lead,true
+joao.souza,João Souza,joao.souza@example.com,orders-team,Desenvolvedor,false
+ana.lima,Ana Lima,,catalog-team,Desenvolvedora,false

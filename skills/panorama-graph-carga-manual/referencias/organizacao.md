@@ -31,7 +31,7 @@ Use as mesmas dos adaptadores que um dia vão substituir esta carga:
 
 | Arquivo | Fonte | Escopo | Assunto |
 |---|---|---|---|
-| `catalogo.yaml` | `service-catalog` | `{ catalog: <organização> }` | `Domain`, `System`, `PART_OF`, `OWNED_BY`; componentes de infraestrutura (`kind: infra`) |
+| `catalogo.yaml` | `service-catalog` | `{ catalog: <organização> }` | `Domain`, `DomainLevel`, `System`, `PART_OF`, `AT_LEVEL` (domínio no nível), `OWNED_BY`; a `criticality` dos componentes; componentes de infraestrutura (`kind: infra`); `ComponentType`, `Channel`, `ChannelType`, `OF_TYPE` e `COMPOSES` (veja [Tipos e canais](#tipos-e-canais)) |
 | `diretorio.yaml` | `directory` | `{ tenant: <organização> }` | `OrgLevel`, `Group`, `AT_LEVEL`, `Person`, `PART_OF` entre grupos, `MEMBER_OF` |
 | `infra-<ambiente>.yaml` | `k8s-infra` | `{ cluster: <ambiente> }` | `Environment`, `Resource` (servidores, brokers, bancos), `IN_ENVIRONMENT`, `RUNS`, `HOSTED_ON` |
 | `config-<componente>.yaml` | `service-config` | `{ component: <nome>, environment: <ambiente> }` | `USES_RESOURCE` (o componente usa o banco, o broker), `HOSTED_ON` (o banco no servidor, o tópico no broker) |
@@ -45,6 +45,9 @@ Use as mesmas dos adaptadores que um dia vão substituir esta carga:
 |---|---|---|
 | Dono (`OWNED_BY`) | `CODEOWNERS` (a regra `*` ou a da raiz), `catalog-info.yaml` (`spec.owner`), `Chart.yaml` (`maintainers`), `README` ("time responsável") | Um usuário em `CODEOWNERS` não é um time. Sem time explícito, é lacuna: registre o que encontrou como pista |
 | Domínio e sistema (`PART_OF`) | `catalog-info.yaml` (`spec.system`, `spec.domain`), README, a estrutura de grupos do Git (`shop/orders/...`) só se a pessoa confirmar que ela reflete o negócio | O grupo do Git é organização do repositório, nem sempre do negócio: pergunte |
+| Subdomínios e níveis de domínio | `catalog-info.yaml` do tipo `Domain` (`spec.parent`), o catálogo | Subdomínio: `domain:<pai>/<filho>`, com `PART_OF` para o pai. Nível: `DomainLevel` com o nome que a organização usa e `order` (1 no topo), e `AT_LEVEL` de cada domínio. Só os níveis que a fonte nomeia |
+| Criticidade | O catálogo ou o CMDB (classificação, tier) | `criticality` do componente no `catalogo.yaml`: `critical`, `high`, `medium`, `low`. Outra escala só com a correspondência dita pela pessoa |
+| Tipos de componente e canais | O catálogo, ou o documento de arquitetura de referência que a pessoa confirmar como oficial | Veja [Tipos e canais](#tipos-e-canais). Sem o vocabulário da organização, não crie tipos nem canais: é lacuna |
 | Times e pessoas | `catalog-info.yaml` do tipo `Group`, `CODEOWNERS` (`@org/time`), o diretório que a pessoa indicar | Pessoa só com o login da fonte (`person:<login>`), sem e-mail se ele não estiver na fonte |
 | Ambientes | Pastas e arquivos por ambiente (`values-dev.yaml`, `k8s/prd/`, `application-hml.yml`) | O nome é livre (`dev`, `hml`, `prd`); o estágio (`kind`) é fixo: `development`, `test`, `staging`, `production`. Pergunte qual é qual se não for óbvio |
 | Servidores, brokers e bancos | Manifestos e values do Helm do repositório (`deploy/`, `helm/`, `k8s/`), `docker-compose.yml` (só se for o ambiente de desenvolvimento de verdade, não o de teste local) | `docker-compose` de teste local não é um ambiente: não vira `env:` |
@@ -67,11 +70,37 @@ Fontes diferentes só falam do mesmo nó se usarem a mesma chave. Resumo das rec
 | `Environment` | `env:<ambiente>`, o mesmo nome do primeiro segmento da chave do recurso | `env:dev` |
 | `Domain`, `System`, `Group` | o identificador curto na fonte | `domain:shop`, `system:shop/orders`, `group:orders-team` |
 | `OrgLevel` | o nome do nível na organização | `level:tribo`, `level:time` |
+| `DomainLevel` | o nome do nível de domínio na organização | `domain-level:grupo`, `domain-level:negocio` |
+| `ComponentType` | o nome do tipo na organização | `component-type:external-service`, `component-type:bff` |
+| `Channel`, `ChannelType` | o nome do canal e o do tipo de canal na organização | `channel:app`, `channel-type:mobile` |
 | `Person` | o login no diretório | `person:maria.silva` |
 
-Valores fixos mais usados: `Component.kind` (`service`, `bff`, `frontend`, `job`, `library`, `infra`), `Resource.kind` (`database-server`, `broker`, `cache`, `gateway`, `ingress`, `database`, `bucket`), `Topic.kind` (`topic`, `queue`), `Environment.kind` (`development`, `test`, `staging`, `production`). `USES_RESOURCE` leva `access`: `read`, `write` ou `read-write`.
+Valores fixos mais usados: `Component.kind` (`service`, `job`, `web`, `mobile`, `terminal`, `library`, `infra`), `Component.criticality` (`critical`, `high`, `medium`, `low`), `ComponentType.reach` (`external`, `domain`, `internal`), `COMPOSES.role` (`base`, `module`), `Resource.kind` (`database-server`, `broker`, `cache`, `gateway`, `ingress`, `database`, `bucket`), `Topic.kind` (`topic`, `queue`), `Environment.kind` (`development`, `test`, `staging`, `production`). `USES_RESOURCE` leva `access`: `read`, `write` ou `read-write`.
 
 Os níveis da estrutura (diretoria, tribo, time) não são valores fixos: cada um é um nó `OrgLevel` com o nome que a organização usa, `order` (a posição de cima para baixo, número) e `team: true` nos níveis cujos grupos são times. Cada grupo aponta para o seu com `AT_LEVEL`. Só declare níveis que a fonte mostra (o diretório, o `catalog-info.yaml` do tipo `Group` com `spec.type`); sem fonte, o grupo fica sem nível, e isso é lacuna, não dedução.
+
+## Tipos e canais
+
+Para uma dúvida de modelagem (domínio, sistema ou componente; canal ou componente), a skill `panorama-graph-modelo` explica o critério.
+
+O `kind` é a natureza do componente; o **tipo** é o papel que a organização dá a ele (External Service, BFF, Domain Service), com o nome que ela usa. Os tipos formam uma árvore por `PART_OF`: o padrão faz parte da camada (BFF faz parte de External Service). O `reach` vai só na camada, e os tipos de baixo o herdam: `external` (consumido de fora: canais, parceiros), `domain` (por outros domínios) ou `internal` (só no próprio domínio). Cada componente aponta com `OF_TYPE` para um tipo só, o mais específico que se conhece. Quando o build declara o tipo, o `OF_TYPE` vem dele (`opcoes.json` → `type`), e o catálogo declara só o tipo; quando só o catálogo declara, o `OF_TYPE` vai no `catalogo.yaml`.
+
+O **canal** é por onde o usuário chega à organização (o app, o internet banking, o caixa eletrônico). Ele tem tipo (`OF_TYPE` para um `ChannelType`) e dono (`OWNED_BY`, o time que decide sobre a base). Só compõe o canal (`COMPOSES`) o que é entregue nele: a casca com `role: base`, cada funcionalidade com `role: module`. Os serviços por trás aparecem pelas dependências, e não compõem o canal. O público do canal e como uma mudança chega ao usuário não entram no grafo.
+
+```yaml
+# no catalogo.yaml, dentro do retrato de service-catalog
+    nodes:
+      - { key: component-type:external-service, name: External Service, reach: external, evidence: component-types/external-service }
+      - { key: component-type:bff, name: BFF, evidence: component-types/bff }
+      - { key: channel-type:mobile, name: Aplicativo, evidence: channel-types/mobile }
+      - { key: channel:app, name: App, description: "Aplicativo dos clientes", evidence: channels/app }
+    relations:
+      - { type: PART_OF, from: component-type:bff, to: component-type:external-service, evidence: component-types/bff }
+      - { type: OF_TYPE, from: channel:app, to: channel-type:mobile, evidence: channels/app }
+      - { type: OWNED_BY, from: channel:app, to: group:app-team, evidence: channels/app }
+      - { type: COMPOSES, from: component:app-shell, to: channel:app, role: base, evidence: channels/app }
+      - { type: COMPOSES, from: component:catalog-module, to: channel:app, role: module, evidence: channels/app }
+```
 
 ## Infraestrutura e configuração, por exemplo
 

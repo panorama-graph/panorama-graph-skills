@@ -14,8 +14,8 @@ Cada assunto abaixo é um conjunto de nós e relações do modelo. Em cada assun
 | Assunto | Nós e relações | Fonte | Escopo | Onde costuma estar |
 |---|---|---|---|---|
 | Estrutura organizacional | `OrgLevel`, `Group`, `Person`, `AT_LEVEL`, `PART_OF` (grupo em grupo), `MEMBER_OF` (`role`, `lead`) | `directory` | `{ tenant: <organização> }` | Diretório corporativo (LDAP, Entra ID, Google Workspace), export do RH, `catalog-info.yaml` do tipo `Group` |
-| Catálogo | `Domain`, `System`, `PART_OF` (sistema no domínio, componente no sistema), `OWNED_BY` (componente, sistema, domínio ou API do time), componentes de infraestrutura (`Component` com `kind: infra`) | `service-catalog` | `{ catalog: <organização> }` | Backstage e `catalog-info.yaml`, CMDB, portal interno, `CODEOWNERS` (só como pista de dono) |
-| Identidade e stack de um componente | `Component` (`name`, `kind`), `Repository`, `HOSTED_IN`, `Technology`, `BUILT_WITH` (`version`), `Library` e `PRODUCES` (`version`) quando o build publica um pacote | `build-manifest` | `{ component: <nome> }` | O build (`pom.xml`, `build.gradle`, `package.json`, `go.mod`, `pyproject.toml`) e o git |
+| Catálogo | `Domain`, `DomainLevel`, `System`, `PART_OF` (subdomínio no domínio, sistema no domínio, componente no sistema, tipo de componente no tipo de cima), `AT_LEVEL` (domínio no nível), `OWNED_BY` (componente, sistema, domínio, API ou canal do time), a `criticality` dos componentes, componentes de infraestrutura (`Component` com `kind: infra`), `ComponentType` (`reach`) e `OF_TYPE` dos componentes, `Channel`, `ChannelType`, `OF_TYPE` dos canais e `COMPOSES` (`role`) | `service-catalog` | `{ catalog: <organização> }` | Backstage e `catalog-info.yaml`, CMDB, portal interno, `CODEOWNERS` (só como pista de dono) |
+| Identidade e stack de um componente | `Component` (`name`, `kind`), `Repository`, `HOSTED_IN`, `Technology`, `BUILT_WITH` (`version`), `Library` e `PRODUCES` (`version`) quando o build publica um pacote, `OF_TYPE` quando o projeto declara o tipo | `build-manifest` | `{ component: <nome> }` | O build (`pom.xml`, `build.gradle`, `package.json`, `go.mod`, `pyproject.toml`) e o git |
 | Bibliotecas | `Library`, `DEPENDS_ON` (`version`, `scope`, `resolved`, `direct`, `via`) | `sbom` | `{ component }` | Um SBOM CycloneDX, gerado por ferramenta. O lockfile lido à mão não basta |
 | Uso das bibliotecas | `DEPENDS_ON` (`declared`, `used`) | `dependency-usage` | `{ component }` | Só de uma análise de bytecode (o plugin Gradle). Sem ela, fica de fora |
 | API HTTP oferecida | `Api` (`kind: http`, `version`), `Endpoint` (`method`, `path`, `name`, `operationId`, `contract`), `PROVIDES`, `HAS_ENDPOINT`. Com um documento OpenAPI no repositório, também `Contract` (`openapi`) e `SPECIFIED_BY` | `openapi` | `{ component }` | Os controllers e as rotas, ou a especificação contract-first |
@@ -51,6 +51,13 @@ Antes de montar um desses retratos:
 Acrescente ao que já foi carregado. O dry-run mostra no `stale` o que a carga tiraria.
 
 Se o escopo é de outro produtor, não envie. Se é uma leitura parcial por natureza (um namespace só), use o escopo mais estreito que a fonte permite (`{ cluster, namespace }`).
+
+## Natureza e tipo
+
+Para uma dúvida de modelagem (domínio, sistema ou componente; canal ou componente; como representar um conceito da organização), a skill `panorama-graph-modelo` explica o critério.
+
+
+O `kind` do componente é a natureza dele, que o build afirma: `service`, `job`, `web`, `mobile`, `terminal`, `library` ou `infra`. O papel que a organização dá a ele (BFF, proxy de fornecedor, serviço de domínio) é o tipo, um `ComponentType` do catálogo. Um BFF é `kind: service` com `OF_TYPE` para o tipo BFF. Os nomes antigos `bff` e `frontend` ainda são aceitos e convertidos (`service` e `web`), mas o papel se perde: não os use.
 
 ## O que não cabe no modelo
 

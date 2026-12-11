@@ -87,7 +87,7 @@ Os fatos de um componente lidos do código não vão todos num retrato só. Cada
 
 | Fonte | Leva |
 |---|---|
-| `build-manifest` | `Component`, `Repository`, `HOSTED_IN`, `Technology`, `BUILT_WITH`, `Library` e `PRODUCES` |
+| `build-manifest` | `Component`, `Repository`, `HOSTED_IN`, `Technology`, `BUILT_WITH`, `Library` e `PRODUCES`; `OF_TYPE` quando o projeto declara o tipo |
 | `openapi` | `Api` (`http`), `Endpoint`, `PROVIDES`, `HAS_ENDPOINT` e, com o documento, `Contract` e `SPECIFIED_BY` |
 | `asyncapi` | `Topic`, `PUBLISHES`, `SUBSCRIBES` e, com o documento, `Contract` e `SPECIFIED_BY` |
 | `http-clients` | `CONSUMES` e `CALLS` |

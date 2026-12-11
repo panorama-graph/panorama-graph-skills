@@ -1,0 +1,4 @@
+id,nome,nivel,pai
+loja,Diretoria da Loja,diretoria,
+orders-team,Time de Pedidos,time,loja
+catalog-team,Time de Catálogo,time,loja
