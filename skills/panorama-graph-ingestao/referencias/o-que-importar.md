@@ -1,63 +1,48 @@
 # O que pode ser importado
 
-O grafo responde perguntas sobre a organização e a arquitetura:
-- quem chama quem;
-- quem é dono do quê;
-- que stack e que bibliotecas cada componente usa;
-- que bancos, eventos e rotas existem;
-- o que roda em cada ambiente.
+Esta skill importa o que **um componente** diz de si: quem ele é, em que é feito, o que oferece, quem ele chama, que eventos e dados usa e que infraestrutura (banco, broker, cache) ele usa. Cada assunto abaixo é uma pergunta sobre o componente, com os nós e as relações do modelo que guardam a resposta e o escopo do retrato. Os tipos, as propriedades e os pares válidos estão em [../produto/MODELO.md](../produto/MODELO.md).
 
-Cada assunto abaixo é um conjunto de nós e relações do modelo. Em cada assunto estão a fonte e o escopo de que esses fatos são afirmados, e onde eles costumam estar. Os tipos, as propriedades e os pares válidos estão em [../produto/MODELO.md](../produto/MODELO.md).
+Os assuntos são conceitos, e não ferramentas. Cada organização organiza os componentes de um jeito: onde procurar está em [descoberta.md](descoberta.md), sempre como exemplo. O que vale é a evidência que você achar no componente.
 
-## Assuntos
+## A fonte é quem importa
 
-| Assunto | Nós e relações | Fonte | Escopo | Onde costuma estar |
-|---|---|---|---|---|
-| Estrutura organizacional | `OrgLevel`, `Group`, `Person`, `AT_LEVEL`, `PART_OF` (grupo em grupo), `MEMBER_OF` (`role`, `lead`) | `directory` | `{ tenant: <organização> }` | Diretório corporativo (LDAP, Entra ID, Google Workspace), export do RH, `catalog-info.yaml` do tipo `Group` |
-| Catálogo | `Domain`, `DomainLevel`, `System`, `PART_OF` (subdomínio no domínio, sistema no domínio, componente no sistema, tipo de componente no tipo de cima), `AT_LEVEL` (domínio no nível), `OWNED_BY` (componente, sistema, domínio, API ou canal do time), a `criticality` dos componentes, componentes de infraestrutura (`Component` com `kind: infra`), `ComponentType` (`reach`) e `OF_TYPE` dos componentes, `Channel`, `ChannelType`, `OF_TYPE` dos canais e `COMPOSES` (`role`) | `service-catalog` | `{ catalog: <organização> }` | Backstage e `catalog-info.yaml`, CMDB, portal interno, `CODEOWNERS` (só como pista de dono) |
-| Identidade e stack de um componente | `Component` (`name`, `kind`), `Repository`, `HOSTED_IN`, `Technology`, `BUILT_WITH` (`version`), `Library` e `PRODUCES` (`version`) quando o build publica um pacote, `OF_TYPE` quando o projeto declara o tipo | `build-manifest` | `{ component: <nome> }` | O build (`pom.xml`, `build.gradle`, `package.json`, `go.mod`, `pyproject.toml`) e o git |
-| Bibliotecas | `Library`, `DEPENDS_ON` (`version`, `scope`, `resolved`, `direct`, `via`) | `sbom` | `{ component }` | Um SBOM CycloneDX, gerado por ferramenta. O lockfile lido à mão não basta |
-| Uso das bibliotecas | `DEPENDS_ON` (`declared`, `used`) | `dependency-usage` | `{ component }` | Só de uma análise de bytecode (o plugin Gradle). Sem ela, fica de fora |
-| API HTTP oferecida | `Api` (`kind: http`, `version`), `Endpoint` (`method`, `path`, `name`, `operationId`, `contract`), `PROVIDES`, `HAS_ENDPOINT`. Com um documento OpenAPI no repositório, também `Contract` (`openapi`) e `SPECIFIED_BY` | `openapi` | `{ component }` | Os controllers e as rotas, ou a especificação contract-first |
-| Eventos | `Topic` (`kind`, `version`), `PUBLISHES`, `SUBSCRIBES`. Com um documento AsyncAPI, também `Contract` (`asyncapi`) e `SPECIFIED_BY` | `asyncapi` | `{ component }` | Listeners, produtores e a configuração que resolve os nomes dos canais |
-| Quem o componente chama | `CONSUMES` (a API do outro), `CALLS` (cada operação) | `http-clients` | `{ component }` | Clientes HTTP declarados (Feign, `@HttpExchange`, clientes gerados) e chamadas com base URL de configuração |
-| Contratos de consumidor | `Contract` (`pact`), `CONSUMES`, `CALLS`, `SPECIFIED_BY` | `pact` | `{ component }` | Pacts no repositório ou no Pact Broker |
-| Dados | `Dataset` (`kind`, `store`), `OWNS_DATA`, `READS`, `WRITES` | `data-access` | `{ component }` | Entidades e repositórios do ORM, SQL literal, chamadas ao driver |
-| Infraestrutura | `Environment` (`kind`), `Resource` (servidor, broker, cache, gateway, banco, bucket), `IN_ENVIRONMENT`, `RUNS` (`version`), `HOSTED_ON`, `INSTANCE_OF` | `k8s-infra` | `{ cluster }`, ou `{ cluster, namespace }` quando a leitura é por namespace | Manifestos e values do Helm, o cluster (`kubectl`), o console ou a CLI da nuvem |
-| Rotas de entrada | `ROUTES` (`host`, `path`), `REACHES_VIA` | `k8s-routes` | `{ cluster, namespace }` | `Ingress`, `HTTPRoute` (Gateway API), configuração do API gateway |
-| Configuração de cada serviço | `USES_RESOURCE` (`access`), `HOSTED_ON` (o banco no servidor, o tópico no broker) | `service-config` | `{ component, environment }` | Variáveis de conexão nos values, nos manifestos ou no `application-<ambiente>.yml` |
-| O que roda em cada ambiente | `Environment`, `DEPLOYED_IN` (`version`, `commit`, `image`, `replicas`), e a versão de API exposta na infraestrutura (`Api` com `version`, `PROVIDES`, `VERSION_OF`) | `k8s-deployments` | `{ cluster, namespace }` | O cluster: Deployments e Services |
+O grafo recebe fatos de muitas fontes: os programas da organização, os adaptadores, um agente que lê código, esta skill. Cada uma afirma o que viu, e o grafo guarda as afirmações lado a lado. Duas fontes podem afirmar a mesma coisa; quando discordam, as duas aparecem.
 
-**Linha principal.** Os fatos de um componente lidos do código são os da linha principal: o commit lido, que deve ser o do branch padrão. O retrato leva `revision` (o componente, o commit e a versão), sem `commit` no escopo ([retratos.md](retratos.md#revision)). Nunca monte um retrato congelado (com `commit` no escopo). Ele é do adaptador que vê o commit rodando.
+Por isso a `source` de um retrato é **quem fez a importação**: o processo que leu e montou os fatos. Ela não é o assunto nem o sistema de onde o dado veio originalmente. Quem importa declara o nome da sua fonte e usa sempre o mesmo, para que cada rodada substitua a anterior. Combine o nome com a pessoa antes de montar os retratos ([SKILL.md](../SKILL.md#entradas)). De onde cada fato foi lido fica na evidência.
 
-**O que roda em cada ambiente.** Cada `DEPLOYED_IN` exige o `commit` em execução, e o cluster só o mostra pela anotação `panorama-graph.io/commit`. Sem ela, a implantação é uma lacuna. A tag da imagem não é commit. A versão exposta na infraestrutura (o Service `orders-api-v2`) pode entrar sozinha, como no exemplo de [descoberta.md](descoberta.md#implantação-e-versões-expostas).
+O retrato de uma fonte num escopo é completo: o envio seguinte da mesma fonte, no mesmo escopo, o substitui, e o que ficou de fora vira `stale`. Todos os assuntos que a carga leu num escopo vão juntos num retrato só ([retratos.md](retratos.md#um-retrato-por-escopo)).
 
-## Fontes que um adaptador do produto publica
+## Os assuntos
 
-As fontes de build (`build-manifest`, `sbom`, `dependency-usage`, `openapi`, `asyncapi`, `http-clients`, `pact`, `data-access`) são publicadas pelo `graph-publish` e pelo `graph-receiver`. A `k8s-deployments` é publicada pelo `graph-deployments`.
+O escopo é sempre `{ component: <nome> }`: nada do que o código diz depende do ambiente.
 
-Se o `sources_status` já mostra uma dessas fontes no escopo, com `producer` dos adaptadores, o assunto já está coberto: não envie. Se não mostra, a carga desta skill vale até o adaptador chegar. O primeiro envio dele, com a mesma fonte e o mesmo escopo, a substitui.
+| Assunto | O que obter | Nós e relações | Escopo |
+|---|---|---|---|
+| `identidade` | O nome do componente, o repositório do código, a natureza (`kind`: serviço, job, web, biblioteca...), a versão do artefato, o tipo que o projeto declara e o pacote que ele publica para outros usarem | `Component` (`name`, `kind`), `Repository`, `HOSTED_IN`, `OF_TYPE` quando o projeto declara o tipo, `Library` e `PRODUCES` (`version`) quando ele publica um pacote | `{ component }` |
+| `stack` | Em que ele é feito: a linguagem, o runtime, a ferramenta de build e o framework da aplicação, com a versão. Os pacotes que ele usa para uma tarefa (clientes, drivers, utilitários) são `dependencias` | `Technology`, `BUILT_WITH` (`version`) | `{ component }` |
+| `dependencias` | As dependências que ele declara, com a versão. As que chegam por outras (transitivas), só quando um inventário completo já existir | `Library`, `DEPENDS_ON` (`version`, `scope`, `direct`, `declared`, `resolved`, `via`) | `{ component }` |
+| `api` | As APIs que ele expõe, as operações de cada uma e, quando houver, o contrato | `Api` (`kind`, `version`), `Endpoint`, `PROVIDES`, `HAS_ENDPOINT`; com um documento de contrato, `Contract` e `SPECIFIED_BY` | `{ component }` |
+| `chamadas` | As APIs que ele chama, de quem são, e cada operação que ele usa | `CONSUMES` (a API do outro), `CALLS` (cada operação) | `{ component }` |
+| `eventos` | Os tópicos e as filas em que ele publica e que ele consome | `Topic` (`kind`, `version`), `PUBLISHES`, `SUBSCRIBES`; com um documento de contrato, `Contract` e `SPECIFIED_BY` | `{ component }` |
+| `dados` | As tabelas, coleções e outros conjuntos de dados que ele define, lê e escreve | `Dataset` (`kind`, `store`), `OWNS_DATA`, `READS`, `WRITES` | `{ component }` |
+| `contratos` | Os contratos em que ele é consumidor: o que ele declara esperar da API de outro, quando a organização registra isso | `Contract`, `CONSUMES`, `CALLS`, `SPECIFIED_BY` | `{ component }` |
+| `infraestrutura` | Os bancos, brokers, caches e armazenamentos que ele usa, pelo motor (PostgreSQL, MongoDB, Kafka, Redis) e com o tipo de acesso, sem dizer qual instância de cada ambiente | `Technology`, `USES_TECHNOLOGY` (`access`) | `{ component }` |
 
-As demais fontes (`directory`, `service-catalog`, `k8s-infra`, `k8s-routes`, `service-config`) são os nomes que um adaptador próprio da organização usaria. Use-os do mesmo jeito.
+Para os contratos, o `kind` é um dos valores fixos do modelo. Um formato de contrato que não corresponde a nenhum vai para as lacunas, com o nome do formato.
 
-## Escopos que valem para a organização inteira
+**Linha principal.** Os fatos de um componente lidos do código são os da linha principal: o commit lido, que deve ser o do branch padrão. O retrato leva `revision` (o componente, o commit e a versão), sem `commit` no escopo ([retratos.md](retratos.md#campos)). Nunca monte um retrato congelado, com `commit` no escopo: ele é de quem vê o commit rodando.
 
-`directory`, `service-catalog` e `k8s-infra` (com `{ cluster }`) cobrem a organização, ou o ambiente inteiro, num retrato só. Cada envio substitui o anterior. Por isso, o retrato precisa ter tudo o que a fonte afirma, e não só o que esta rodada leu.
+## O que fica com outras fontes
 
-Antes de montar um desses retratos:
-- veja se a pasta de carga já tem o arquivo de uma rodada anterior;
-- veja no `sources_status` se o escopo existe.
+O grafo também guarda a organização e os ambientes: times e pessoas, donos, domínios e sistemas, o catálogo e os tipos de componente, os ambientes e os servidores, as rotas, o que roda em cada ambiente e a instância que cada componente usa nele (o servidor de banco de produção, com `USES_RESOURCE`). Esses fatos não são de um componente: quem os afirma é quem lê o registro deles (o diretório de pessoas, o catálogo, o ambiente de execução, o pipeline), por um adaptador ou por outra carga. Esta skill não os descobre.
 
-Acrescente ao que já foi carregado. O dry-run mostra no `stale` o que a carga tiraria.
-
-Se o escopo é de outro produtor, não envie. Se é uma leitura parcial por natureza (um namespace só), use o escopo mais estreito que a fonte permite (`{ cluster, namespace }`).
+Se a pessoa pedir um desses assuntos, explique que ele vem de outra fonte e aponte o caminho: a skill `panorama-graph-adaptador`, para quem quer manter a fonte publicando no grafo. Um fato desses que o componente mostra não vira lacuna: um dono que só aparece num arquivo do repositório, por exemplo, fica de fora.
 
 ## Natureza e tipo
 
 Para uma dúvida de modelagem (domínio, sistema ou componente; canal ou componente; como representar um conceito da organização), a skill `panorama-graph-modelo` explica o critério.
 
-
-O `kind` do componente é a natureza dele, que o build afirma: `service`, `job`, `web`, `mobile`, `terminal`, `library` ou `infra`. O papel que a organização dá a ele (BFF, proxy de fornecedor, serviço de domínio) é o tipo, um `ComponentType` do catálogo. Um BFF é `kind: service` com `OF_TYPE` para o tipo BFF. Os nomes antigos `bff` e `frontend` ainda são aceitos e convertidos (`service` e `web`), mas o papel se perde: não os use.
+O `kind` do componente é a natureza dele, que o código mostra: `service`, `job`, `web`, `mobile`, `terminal`, `library` ou `infra`. O papel que a organização dá a ele (BFF, proxy de fornecedor, serviço de domínio) é o tipo, um `ComponentType` do vocabulário da organização. Um BFF é `kind: service` com `OF_TYPE` para o tipo BFF. Os nomes antigos `bff` e `frontend` ainda são aceitos e convertidos (`service` e `web`), mas o papel se perde: não os use.
 
 ## O que não cabe no modelo
 

@@ -19,7 +19,7 @@ Uma modelagem serve para responder perguntas. Para cada pergunta comum, a tabela
 | Quem usa a biblioteca L, e em que versão? | `Library`, `DEPENDS_ON`, `PRODUCES` | `library_usage`, `component_libraries` | Build (SBOM) |
 | O que roda em produção, e em que versão? O que mudou entre o código e a produção? | `Environment`, `DEPLOYED_IN` (`version`, `commit`) | `component_get` com `environment`, `component_compare` | Cluster |
 | Por onde passa a requisição para o host H? | `ROUTES`, `REACHES_VIA` | `route_get` | Infraestrutura (rotas) |
-| Que bancos e brokers existem, e quem os usa? | `Resource`, `IN_ENVIRONMENT`, `HOSTED_ON`, `USES_RESOURCE`, `RUNS` | `architecture_overview`, `node_get` | Infraestrutura e configuração |
+| Que bancos e brokers existem, e quem os usa? | `Resource`, `IN_ENVIRONMENT`, `HOSTED_ON`, `USES_RESOURCE`, `RUNS`, e `USES_TECHNOLOGY` (o motor que o código usa, sem ambiente) | `components_list` com `technology` (quem usa o MongoDB), `architecture_overview`, `node_get` | Infraestrutura e configuração |
 | Onde as fontes discordam? | Duas fontes sobre a mesma relação | `fact_divergences` | — |
 | De onde vêm os fatos, e quando foram atualizados? | As cargas | `sources_status`, `load_get` | — |
 

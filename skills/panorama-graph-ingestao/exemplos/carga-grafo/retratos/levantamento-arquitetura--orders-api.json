@@ -1,0 +1,230 @@
+{
+  "source": "levantamento-arquitetura",
+  "scope": {
+    "component": "orders-api"
+  },
+  "observedAt": "2026-10-23T12:00:00Z",
+  "state": "inferred",
+  "evidenceBase": "shop/orders-api@3f2c9e1a7b5d4c3e2f1a0b9c8d7e6f5a4b3c2d1e:",
+  "revision": {
+    "component": "component:orders-api",
+    "commit": "3f2c9e1a7b5d4c3e2f1a0b9c8d7e6f5a4b3c2d1e",
+    "version": "1.4.0"
+  },
+  "nodes": [
+    {
+      "key": "component:orders-api",
+      "type": "Component",
+      "props": {
+        "name": "orders-api",
+        "kind": "service"
+      },
+      "evidence": "pom.xml#L7"
+    },
+    {
+      "key": "repo:git.example.com/shop/orders-api",
+      "type": "Repository",
+      "props": {
+        "name": "shop/orders-api",
+        "url": "https://git.example.com/shop/orders-api.git"
+      },
+      "evidence": "pom.xml#L14"
+    },
+    {
+      "key": "tech:java",
+      "type": "Technology",
+      "props": {
+        "name": "java"
+      },
+      "evidence": "pom.xml#L18"
+    },
+    {
+      "key": "tech:maven",
+      "type": "Technology",
+      "props": {
+        "name": "maven"
+      },
+      "evidence": ".mvn/wrapper/maven-wrapper.properties#L1"
+    },
+    {
+      "key": "tech:spring-boot",
+      "type": "Technology",
+      "props": {
+        "name": "spring-boot"
+      },
+      "evidence": "pom.xml#L4"
+    },
+    {
+      "key": "api:orders-api/http",
+      "type": "Api",
+      "props": {
+        "name": "orders-api",
+        "kind": "http"
+      },
+      "evidence": "src/main/java/com/example/shop/orders/OrdersApplication.java"
+    },
+    {
+      "key": "endpoint:orders-api/POST /orders",
+      "type": "Endpoint",
+      "props": {
+        "method": "POST",
+        "path": "/orders",
+        "name": "POST /orders",
+        "operationId": "placeOrder",
+        "contract": "{\"format\":\"openapi-3\",\"requestBody\":{\"required\":true,\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/PlaceOrder\"}}}},\"responses\":{\"201\":{\"description\":\"Created\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/Order\"}}}},\"400\":{\"description\":\"Bad Request\"}},\"components\":{\"schemas\":{\"Order\":{\"type\":\"object\",\"required\":[\"id\",\"items\"],\"properties\":{\"id\":{\"type\":\"string\",\"format\":\"uuid\"},\"status\":{\"type\":\"string\",\"enum\":[\"PLACED\",\"PAID\",\"CANCELLED\"]},\"items\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/OrderItem\"}}}},\"OrderItem\":{\"type\":\"object\",\"required\":[\"productId\",\"quantity\"],\"properties\":{\"productId\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\",\"minimum\":1}}},\"PlaceOrder\":{\"type\":\"object\",\"required\":[\"items\"],\"properties\":{\"items\":{\"type\":\"array\",\"minItems\":1,\"items\":{\"$ref\":\"#/components/schemas/OrderItem\"}}}}}}}"
+      },
+      "evidence": "src/main/java/com/example/shop/orders/OrderController.java#L31"
+    },
+    {
+      "key": "endpoint:orders-api/GET /orders/{}",
+      "type": "Endpoint",
+      "props": {
+        "method": "GET",
+        "path": "/orders/{id}",
+        "name": "GET /orders/{id}",
+        "operationId": "getOrder",
+        "contract": "{\"format\":\"openapi-3\",\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"type\":\"string\",\"format\":\"uuid\"}}],\"responses\":{\"200\":{\"description\":\"OK\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/Order\"}}}},\"404\":{\"description\":\"Not Found\"}},\"components\":{\"schemas\":{\"Order\":{\"type\":\"object\",\"required\":[\"id\",\"items\"],\"properties\":{\"id\":{\"type\":\"string\",\"format\":\"uuid\"},\"status\":{\"type\":\"string\",\"enum\":[\"PLACED\",\"PAID\",\"CANCELLED\"]},\"items\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/OrderItem\"}}}},\"OrderItem\":{\"type\":\"object\",\"required\":[\"productId\",\"quantity\"],\"properties\":{\"productId\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\",\"minimum\":1}}}}}}"
+      },
+      "evidence": "src/main/java/com/example/shop/orders/OrderController.java#L42"
+    },
+    {
+      "key": "topic:shop.orders.order-placed",
+      "type": "Topic",
+      "props": {
+        "name": "shop.orders.order-placed"
+      },
+      "evidence": "src/main/resources/application.yml#L21"
+    },
+    {
+      "key": "topic:shop.payments.payment-confirmed",
+      "type": "Topic",
+      "props": {
+        "name": "shop.payments.payment-confirmed"
+      },
+      "evidence": "src/main/resources/application.yml#L22"
+    },
+    {
+      "key": "dataset:orders-api/orders",
+      "type": "Dataset",
+      "props": {
+        "name": "orders",
+        "kind": "table",
+        "store": "relational"
+      },
+      "evidence": "src/main/java/com/example/shop/orders/OrderEntity.java"
+    }
+  ],
+  "relations": [
+    {
+      "type": "HOSTED_IN",
+      "from": "component:orders-api",
+      "to": "repo:git.example.com/shop/orders-api",
+      "evidence": "pom.xml#L14"
+    },
+    {
+      "type": "BUILT_WITH",
+      "from": "component:orders-api",
+      "to": "tech:java",
+      "props": {
+        "version": "21"
+      },
+      "evidence": "pom.xml#L18"
+    },
+    {
+      "type": "BUILT_WITH",
+      "from": "component:orders-api",
+      "to": "tech:maven",
+      "props": {
+        "version": "3.9.9"
+      },
+      "evidence": ".mvn/wrapper/maven-wrapper.properties#L1"
+    },
+    {
+      "type": "BUILT_WITH",
+      "from": "component:orders-api",
+      "to": "tech:spring-boot",
+      "props": {
+        "version": "3.4.8"
+      },
+      "evidence": "pom.xml#L4"
+    },
+    {
+      "type": "PROVIDES",
+      "from": "component:orders-api",
+      "to": "api:orders-api/http",
+      "evidence": "src/main/java/com/example/shop/orders/OrdersApplication.java"
+    },
+    {
+      "type": "HAS_ENDPOINT",
+      "from": "api:orders-api/http",
+      "to": "endpoint:orders-api/POST /orders",
+      "evidence": "src/main/java/com/example/shop/orders/OrderController.java#L31"
+    },
+    {
+      "type": "HAS_ENDPOINT",
+      "from": "api:orders-api/http",
+      "to": "endpoint:orders-api/GET /orders/{}",
+      "evidence": "src/main/java/com/example/shop/orders/OrderController.java#L42"
+    },
+    {
+      "type": "PUBLISHES",
+      "from": "component:orders-api",
+      "to": "topic:shop.orders.order-placed",
+      "evidence": "src/main/java/com/example/shop/orders/OrderEvents.java#L27"
+    },
+    {
+      "type": "SUBSCRIBES",
+      "from": "component:orders-api",
+      "to": "topic:shop.payments.payment-confirmed",
+      "evidence": "src/main/java/com/example/shop/orders/PaymentListener.java#onPaymentConfirmed"
+    },
+    {
+      "type": "CONSUMES",
+      "from": "component:orders-api",
+      "to": "api:catalog-api/v1/http",
+      "evidence": "src/main/java/com/example/shop/orders/catalog/CatalogClient.java"
+    },
+    {
+      "type": "CALLS",
+      "from": "component:orders-api",
+      "to": "endpoint:catalog-api/GET /products/{}",
+      "evidence": "src/main/java/com/example/shop/orders/catalog/CatalogClient.java#getProduct"
+    },
+    {
+      "type": "OWNS_DATA",
+      "from": "component:orders-api",
+      "to": "dataset:orders-api/orders",
+      "evidence": "src/main/java/com/example/shop/orders/OrderEntity.java"
+    },
+    {
+      "type": "READS",
+      "from": "component:orders-api",
+      "to": "dataset:orders-api/orders",
+      "evidence": "src/main/java/com/example/shop/orders/OrderService.java#L38"
+    },
+    {
+      "type": "WRITES",
+      "from": "component:orders-api",
+      "to": "dataset:orders-api/orders",
+      "evidence": "src/main/java/com/example/shop/orders/OrderService.java#L38"
+    },
+    {
+      "type": "USES_TECHNOLOGY",
+      "from": "component:orders-api",
+      "to": "tech:postgresql",
+      "props": {
+        "access": "read-write"
+      },
+      "evidence": "src/main/resources/application.yml#L8"
+    },
+    {
+      "type": "USES_TECHNOLOGY",
+      "from": "component:orders-api",
+      "to": "tech:kafka",
+      "props": {
+        "access": "read-write"
+      },
+      "evidence": "src/main/resources/application.yml#L15"
+    }
+  ]
+}

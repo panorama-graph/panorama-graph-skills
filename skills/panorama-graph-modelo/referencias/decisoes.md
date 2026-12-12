@@ -78,10 +78,12 @@ As escolhas que mais aparecem, cada uma com o critério e um exemplo. As chaves 
 | Ambiente | `Environment`, com o nome da organização e o estágio fixo (`development`, `test`, `staging`, `production`) | `env:hml` com `kind: staging` |
 | Servidor de banco, broker, cache, gateway | `Resource` de instância, no ambiente (`IN_ENVIRONMENT`), com `RUNS` para a tecnologia e a versão | `resource:dev/postgres` |
 | Banco, bucket | `Resource` lógico, com `HOSTED_ON` na instância | `resource:dev/postgres/orders` |
-| O componente usa o banco ou o broker | `USES_RESOURCE` (`access`: `read`, `write`, `read-write`) | — |
+| O componente usa um motor de banco, broker ou cache, pelo que o código diz (sem ambiente) | `USES_TECHNOLOGY` para a tecnologia (`access`) | `tech:mongodb` |
+| O componente usa o banco ou o broker de um ambiente | `USES_RESOURCE` (`access`: `read`, `write`, `read-write`) | — |
 | Tabela, coleção, visão | `Dataset`, pelo componente que a mapeia, com `OWNS_DATA`, `READS` e `WRITES` | `dataset:orders-api/orders` |
 | O tópico num broker | `HOSTED_ON` do `Topic` para o `Resource` do broker | — |
 
+- **O código diz o motor, e o ambiente diz a instância.** Quem lê o código sabe que o componente usa um MongoDB, mas não qual servidor de cada ambiente: afirma `USES_TECHNOLOGY` para `tech:mongodb`. Quem lê o ambiente afirma o `USES_RESOURCE` para a instância, e ela `RUNS` a mesma tecnologia. "Quem usa o MongoDB" junta os dois caminhos (`components_list` com `technology`), e funciona com qualquer um deles sozinho.
 - **Banco e dataset são coisas diferentes.** O banco (`Resource`) é onde os dados estão, por ambiente. O dataset é a estrutura que o código mapeia, igual em todos os ambientes.
 - **O que roda em cada ambiente** é `DEPLOYED_IN` do componente para o ambiente, com a versão e o commit.
 
@@ -89,7 +91,7 @@ As escolhas que mais aparecem, cada uma com o critério e um exemplo. As chaves 
 
 | Conceito | No modelo | Exemplo |
 |---|---|---|
-| Linguagem, runtime, framework da stack | `Technology`, com `BUILT_WITH` (`version`) do componente ou `RUNS` da instância | `tech:spring-boot` |
+| Linguagem, runtime, framework da stack, motor de banco ou broker | `Technology`, com `BUILT_WITH` (`version`) da stack do componente, `USES_TECHNOLOGY` do motor que ele usa ou `RUNS` da instância | `tech:spring-boot`, `tech:postgresql` |
 | Pacote de dependência | `Library` (as coordenadas, sem versão), com `DEPENDS_ON` (a versão vai na relação) | `lib:maven/com.example:orders-client` |
 | Pacote que o build de um componente publica | `PRODUCES` do componente para a `Library` | O framework interno que gera `lib:npm/@example/ui` |
 

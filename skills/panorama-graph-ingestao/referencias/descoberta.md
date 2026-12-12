@@ -1,235 +1,162 @@
 # Onde descobrir cada fato
 
-Este arquivo diz onde procurar cada assunto, no código e na configuração, e em cada acesso. Comece pelo que a fonte declara: configuração, anotações, manifestos, registros. Só depois leia o fluxo do código.
+A skill lê **um componente**: o repositório dele (ou a pasta dele, num monorepo). Este arquivo diz, para cada assunto, o que obter desse componente, onde a informação costuma estar e o que fazer quando ela não resolve. Onde ela está no código de cada linguagem e framework está num arquivo por stack, em [descoberta/](descoberta/): leia só o da stack do componente.
 
-Anote cada achado no `DESCOBERTA.md` com a evidência:
-- **No repositório:** `caminho#L<linha>` ou `caminho#<função>`, relativo à raiz.
-- **Fora do repositório:** a URL do registro, ou o objeto lido (`<cluster>/<namespace>/<Kind>/<nome>`).
+Os lugares citados aqui e nos arquivos de stack são exemplos. Cada organização usa as suas ferramentas, formatos e convenções: procure o equivalente no que o componente usa, e pergunte à pessoa quando não souber onde uma informação fica. Nenhuma ferramenta é obrigatória, e a falta de uma não é lacuna: lacuna é o fato que você não conseguiu sustentar com evidência.
 
-O que nenhuma seção cobre não entra. Registre no `LACUNAS.md` o que viu e por que não resolveu.
+Comece pelo que o componente declara (arquivo de build, configuração, metadados, manifestos). Só depois leia o fluxo do código.
 
-## Acessos
+## O que ler
 
-Faça o inventário antes de descobrir. Cada acesso só lê:
+O que está no repositório do componente: o código, o build, a configuração e os arquivos de implantação que ele versiona. Leia só: não escreva, não rode o build nem instale dependências sem a pessoa permitir. Se a pessoa der um arquivo do componente que não está no repositório (a configuração de um ambiente, um inventário de dependências), use-o também, e cite-o na evidência.
 
-| Acesso | Para quê | Leituras | Nunca |
-|---|---|---|---|
-| Repositório local | Tudo o que está no código | `git remote get-url origin`, `git rev-parse HEAD`, `git status --porcelain`, ler arquivos | Escrever, rodar o build ou instalar dependências sem a pessoa permitir |
-| `gh` / `glab` | Repositórios que não estão na máquina, `CODEOWNERS`, tópicos e descrição dos repositórios, membros dos grupos | `gh api repos/<o>/<r>/contents/<caminho>`, `gh repo list <org> --json`, `glab api projects/<id>/repository/files/...` | Qualquer chamada que não seja GET |
-| `kubectl` | Ambientes, recursos, rotas, implantações | `kubectl get ns,deploy,statefulset,svc,ingress,httproute -o json`, `kubectl get configmap -o json` | `apply`, `edit`, `delete`, `exec`, `port-forward`, ler `secret` |
-| `helm` | Values de cada release | `helm list -A -o json`, `helm get values <release> -n <ns> -o json` | Levar os values para a carga: eles podem trazer senhas. Extraia só host, nome do banco e tópico |
-| `az`, `aws`, `gcloud` | Bancos, brokers, buckets e gateways gerenciados | `list` e `describe`/`show` | Criar, alterar ou ler chaves e connection strings |
-| Diretório | Times, níveis e pessoas | `az ad group list`, `az ad group member list`, `ldapsearch` (só leitura), o export que a pessoa der | Ler atributos além de nome, login, e-mail, cargo e grupo |
-| Catálogo (Backstage, CMDB) | Domínios, sistemas, donos | `GET /api/catalog/entities` do Backstage, o export do CMDB | — |
-| MCPs da sessão | Depende do servidor (catálogo, repositórios, nuvem) | Só ferramentas de leitura | Ferramentas que criam ou alteram |
+A skill não descobre a organização nem o ambiente: times, pessoas, donos, domínios, sistemas, catálogo, ambientes, servidores, rotas e o que roda em cada ambiente são afirmados por outras fontes. O que o componente diz sobre eles (para onde ele aponta, que tipo ele declara) entra; o resto fica de fora, sem virar lacuna.
 
-Um documento de texto (wiki, apresentação, README de outro time) diz o que alguém escreveu, e não o que a fonte afirma. Ele serve de pista para procurar a fonte. Só vira evidência quando a pessoa confirmar que ele é o registro oficial daquele fato (o catálogo de domínios da organização, por exemplo).
+Um documento de texto (wiki, README de outro time) diz o que alguém escreveu, e não o que o componente afirma. Ele serve de pista para procurar no componente.
 
-## Identidade do componente (`build-manifest`)
+Anote cada achado no `DESCOBERTA.md` com a evidência (`caminho#L<linha>` ou `caminho#<função>`, relativo à raiz do repositório), e registre no `LACUNAS.md` o que viu e não resolveu, e por quê.
 
-| Fato | Onde | Vai para |
+## A stack do componente
+
+Antes de ler o código, descubra a stack pelos arquivos da raiz do componente (num monorepo, a pasta dele):
+
+| Arquivo | Stack | Leia |
 |---|---|---|
-| Caminho e host do repositório | `git remote get-url origin`. O caminho é o que vem depois do host, sem `.git` (`git@git.example.com:shop/orders-api.git` → `shop/orders-api`). Tire usuário e token da URL | `repo:<host>/<caminho>` (`url` sem credencial), `HOSTED_IN` |
-| Commit e versão do artefato | `git rev-parse HEAD`. A versão vem do `pom.xml`, do `build.gradle`, do `package.json` ou da tag. Com mudanças não commitadas, avise | `revision` dos retratos do componente |
-| Natureza do componente | Pelo que roda. Serviço HTTP, de eventos ou worker: `service`. Roda e termina (CronJob, batch): `job`. Site, SPA ou micro-frontend: `web`. Aplicativo: `mobile`. Software de caixa eletrônico, PDV ou totem: `terminal`. Publicado para outros importarem: `library`. Um BFF é `service`: ser BFF é o tipo dele, e não a natureza. Nunca use `bff` nem `frontend`, nomes antigos | `Component.kind` |
-| Tipo na organização | Só o que o projeto declara: `componentType` no bloco `panoramaGraph` do build, ou `-PpanoramaGraph.type` no CI. É um nome do vocabulário da organização (`bff`, `domain-service`), que precisa existir no catálogo (`component_types`, ou o retrato de `service-catalog` desta carga). Sem declaração no projeto, o tipo vem do catálogo (veja [Organização e catálogo](#organização-e-catálogo-directory-service-catalog)). Nunca deduza o tipo pelo nome do repositório ou pelo código | `OF_TYPE` para `component-type:<tipo>` |
-| Nome de serviço | Spring: `spring.application.name` (`application.yml`, `bootstrap.yml`). Outras stacks: o nome no chart, no `Service` do Kubernetes ou no host com que os outros o chamam. Sem nada disso, o fim do caminho do repositório | É a chave do componente, `component:<serviço>`, e nomeia a API e os endpoints: `api:<serviço>/http` |
-| Pacote publicado | `group`/`artifactId` com publicação configurada (`maven-publish`, `distributionManagement`), `name` de um `package.json` publicado | `lib:...`, `PRODUCES` (`version`) |
+| `pom.xml`, `build.gradle`, `build.gradle.kts`, `settings.gradle*` | Java ou Kotlin, na JVM | [descoberta/java.md](descoberta/java.md) |
+| `package.json` com um framework de interface (`react`, `next`, `vue`, `@angular/core`, `svelte`) nas dependências, ou uma página de entrada empacotada para o navegador | Frontend web | [descoberta/react.md](descoberta/react.md) |
+| `package.json` sem framework de interface | Node no backend | [descoberta/node.md](descoberta/node.md) |
+| `pyproject.toml`, `requirements*.txt`, `setup.py`, `Pipfile` | Python | [descoberta/python.md](descoberta/python.md) |
+| `go.mod` | Go | [descoberta/go.md](descoberta/go.md) |
 
-O nome de serviço liga provedor e consumidores. É o nome do código, sem a versão que vá no host. Se os clientes chamam `orders-api-v2`, o serviço continua `orders-api` (veja [Versões](#versões-de-apis-e-tópicos)).
+Se o componente tem duas stacks (um backend que serve um frontend do mesmo repositório), leia os dois arquivos. Para uma stack que a tabela não tem, siga os assuntos abaixo na mesma ordem, partindo do arquivo de build e da configuração, e registre como lacuna o que não resolver.
 
-**Stack** (`BUILT_WITH`, com a versão resolvida). Use um item por tecnologia, com nomes curtos e minúsculos: `java`, `kotlin`, `gradle`, `maven`, `spring-boot`, `typescript`, `node`, `fastify`, `react`, `go`, `python`, `fastapi`.
+## Identidade
 
-| Stack | Onde |
-|---|---|
-| Java/Kotlin | Toolchain ou `sourceCompatibility` no build. Spring Boot no bloco `plugins` ou no parent do `pom.xml`. Gradle em `gradle/wrapper/gradle-wrapper.properties`; Maven em `.mvn/wrapper/maven-wrapper.properties` |
-| Node | `engines`, `packageManager`, os frameworks nas `dependencies`, com a versão do lockfile |
-| Go | Diretiva `go` do `go.mod`; os frameworks nos `require` |
-| Python | `requires-python`; os frameworks nas dependências do `pyproject.toml` ou do `requirements.txt` |
+**O que obter:** o nome do componente, o repositório, a natureza, a versão do artefato, o tipo que o projeto declara e o pacote que ele publica.
 
-Só entra o que o projeto usa de fato: uma biblioteca que chega como dependência de outra não é stack.
+| Fato | Onde costuma estar | Vai para |
+|---|---|---|
+| Repositório | O endereço remoto do repositório. O caminho é o que vem depois do host, sem `.git` (`git@git.example.com:shop/orders-api.git` → `shop/orders-api`). Tire usuário e token | `repo:<host>/<caminho>` (`url` sem credencial), `HOSTED_IN` |
+| Commit | O commit lido. Com mudanças locais, avise | `revision` dos retratos do componente |
+| Nome do componente | O nome com que ele se identifica em execução (o arquivo da stack diz onde). Sem isso, o nome com que ele é implantado ou o host com que os outros o chamam. Sem nada disso, o fim do caminho do repositório | `component:<nome>`, que também nomeia a API e os endpoints (`api:<nome>/http`) |
+| Versão do artefato | O arquivo de build ou a tag do commit | `revision.version` |
+| Natureza | Pelo que roda. Serviço HTTP, de eventos ou worker: `service`. Roda e termina (agendado, batch): `job`. Site, SPA ou micro-frontend: `web`. Aplicativo: `mobile`. Software de caixa eletrônico, PDV ou totem: `terminal`. Publicado para outros importarem: `library`. Um BFF é `service`: ser BFF é o tipo, e não a natureza | `Component.kind` |
+| Tipo na organização | Só o que o projeto declara explicitamente (um campo de metadados do projeto ou do build), com o nome do vocabulário da organização. Sem declaração no projeto, fica de fora: o tipo é afirmado por quem mantém o vocabulário. Nunca pelo nome do repositório ou pelo código | `OF_TYPE` para `component-type:<tipo>` |
+| Pacote publicado | Publicação configurada no build ou no pipeline: o nome e a versão do pacote | `lib:...`, `PRODUCES` (`version`) |
 
-Às vezes a versão vem de um plugin de convenção ou de um BOM interno, e não aparece no build do projeto. Procure no artefato publicado (o POM no repositório Maven, ou o cache do Gradle em `~/.gradle/caches/modules-2`). Sem acesso, a tecnologia entra sem versão, e a versão vira lacuna.
+O nome do componente liga provedor e consumidores. É o nome do código, sem a versão que vá no host: se os clientes chamam `orders-api-v2`, o componente continua `orders-api` ([Versões](#versões-de-apis-e-tópicos)).
 
-## Bibliotecas (`sbom`)
+## Stack
 
-Um retrato de `sbom` sai de um SBOM CycloneDX:
-- `Library` pelo `purl`, com a chave das receitas;
-- `DEPENDS_ON` com `version`, `scope: runtime`, `resolved: true`, `direct` e `via` (as diretas que trazem cada transitiva, pela árvore `dependencies`).
+**O que obter:** as tecnologias que definem como o componente é construído e roda, com a versão: a linguagem, o runtime, a ferramenta de build e os frameworks principais.
 
-Gerar o SBOM é rodar uma ferramenta no projeto. Faça só com a permissão da pessoa, e sempre com a saída fora do repositório:
-- `npx @cyclonedx/cyclonedx-npm --omit dev --output-file <carga>/bom.json`;
-- `cyclonedx-gomod app -json`;
-- `cyclonedx-py environment`;
-- o plugin CycloneDX do Maven ou do Gradle.
+A stack responde "em que o componente é feito", e não "que pacotes ele usa". Entram, com `BUILT_WITH`:
+- a linguagem e o runtime (`java`, `kotlin`, `typescript`, `node`, `python`, `go`);
+- a ferramenta de build (`maven`, `gradle`, `vite`);
+- o framework da aplicação, o que dá a forma dela (`spring-boot`, `nestjs`, `express`, `fastapi`, `django`, `react`, `next`).
 
-Sem ferramenta, não monte bibliotecas à mão a partir do lockfile. Deixe o assunto de fora e registre a lacuna.
+Os pacotes que o componente usa para uma tarefa (cliente HTTP, driver de banco, cliente de mensageria, utilitários, bibliotecas de teste) não são stack: estão em [Dependências](#dependências), com `DEPENDS_ON`. O framework também aparece lá, pelo pacote que o projeto declara (`spring-boot-starter-web`): na stack ele é a tecnologia, nas dependências o pacote. Uma biblioteca que chega como dependência de outra nunca é stack. O motor do banco, do broker e do cache que ele usa (`postgresql`, `kafka`) também não é stack: é [Infraestrutura que ele usa](#infraestrutura-que-ele-usa), com `USES_TECHNOLOGY`.
 
-## API HTTP oferecida (`openapi`)
+Nomes curtos e minúsculos, um item por tecnologia. A versão vem do que o projeto declara ou resolve. A que nenhuma linha mostra é lacuna, e a tecnologia entra sem ela.
 
-Se o repositório tem a especificação (contract-first: `openapi.yaml`, `api/*.yaml`), use-a. Ela dá a API, os endpoints, o `Contract` (`openapi`) e o `SPECIFIED_BY`. Se não tem, leia o código. Nesse caso, não há `Contract`.
+## Dependências
 
-| Stack | Onde |
-|---|---|
-| Spring MVC e WebFlux | `@RestController` + `@RequestMapping` da classe (prefixo); `@GetMapping`, `@PostMapping`... (método e caminho; vários na mesma anotação são uma operação cada); `server.servlet.context-path`, `spring.mvc.servlet.path`, `spring.webflux.base-path` no `application.yml` padrão; `RouterFunction`; interface gerada (`implements OrdersApi`): siga até ela |
-| Fastify | `fastify.get/post/...`, `fastify.route({ method, url })`, prefixo do `register(plugin, { prefix })` |
-| Express | `app.get/post/...`, `router.<método>`, prefixo de `app.use('/prefixo', router)` |
-| NestJS | `@Controller('prefixo')` + `@Get()`, `@Post()`... |
-| Go | `http.HandleFunc`/`mux.Handle` (`"GET /orders/{id}"` no Go 1.22+), `chi` (`r.Get`, `r.Route`), `gin` (`r.GET`, `r.Group`), `echo` |
-| FastAPI | `@app.get`, `@router.post`, `APIRouter(prefix=...)` |
-| Flask | `@app.route(..., methods=[...])`, `Blueprint(url_prefix=...)` |
+**O que obter:** as dependências que o componente declara, com a versão.
+
+- **Declaradas:** as dependências diretas de produção, no arquivo de build ou de pacotes (o arquivo da stack diz qual). Cada uma com `direct: true`, `declared: true`, o `scope` e a versão: a literal do arquivo, ou a que o arquivo de travamento de versões (lockfile) resolve, com `resolved: true`. A versão que vem de fora do projeto (uma herança, um gerenciador de versões central) e que nenhum arquivo do repositório mostra fica de fora da relação, e a lacuna diz de onde ela viria. As de teste e de desenvolvimento ficam de fora.
+- **Transitivas** (as que chegam por outras): só de um inventário completo de dependências que já exista, gerado por uma ferramenta que a organização usa. Cada transitiva com `direct: false` e `via` (as diretas que a trazem). Rodar uma ferramenta para gerar esse inventário é executar algo no projeto: só com a permissão da pessoa, e com a saída fora do repositório. Não monte as transitivas à mão.
+
+A chave segue a receita de biblioteca do modelo (`lib:<ecossistema>/...`), sem versão.
+
+## API oferecida
+
+**O que obter:** as APIs que o componente expõe, as operações de cada uma e o contrato delas.
+
+Se o repositório tem um documento de contrato da API (uma especificação escrita antes do código), use-o: ele dá a API, as operações e o `Contract` com o `SPECIFIED_BY`. Sem ele, leia as rotas no código (o arquivo da stack diz onde), e não há `Contract`.
 
 Para cada operação:
-- **`Endpoint`:**
-  - a chave pela receita, com os parâmetros sem nome (`endpoint:orders-api/GET /orders/{}`);
-  - `method`;
-  - `path` com os nomes (`/orders/{id}`);
-  - `name` (`GET /orders/{id}`);
-  - `operationId`, que é o nome do método no código.
+- **`Endpoint`:** a chave pela receita, com os parâmetros sem nome (`endpoint:orders-api/GET /orders/{}`); `method`; `path` com os nomes (`/orders/{id}`); `name` (`GET /orders/{id}`); `operationId`, o nome da função ou do método no código.
 - **`HAS_ENDPOINT`** da API para o endpoint, com a evidência na linha do mapeamento.
-- **`contract`** (opcional): o fragmento OpenAPI da operação, em texto JSON. Leva `format: "openapi-3"`, os parâmetros, o corpo, as respostas e os `components.schemas` que eles usam. Vale a pena quando os DTOs são claros: o console e o `contract_get` mostram o contrato. Os tipos JSON seguem os campos:
-  - `String` → `string`;
-  - `int`/`long` → `integer`;
-  - `BigDecimal`/`double` → `number`;
-  - `List<T>` → `array`;
-  - `enum` → `enum`;
-  - `LocalDate` → `date`; `Instant` → `date-time`; `UUID` → `uuid`.
-  
-  `required` vem de `@NotNull`, `@NotBlank` e `@NotEmpty`. O retorno define a resposta de sucesso, e o status vem de `@ResponseStatus` ou do `ResponseEntity`; sem nada, `200`. Os erros vêm dos `@ExceptionHandler`.
+- **`contract`** (opcional): o contrato da operação, em texto JSON, no formato que o modelo descreve (parâmetros, corpo, respostas e os tipos que eles usam). Vale a pena quando os tipos são claros. Como os tipos da linguagem viram tipos JSON está no arquivo da stack.
 
-**A API:** `Api` (`kind: http`, `name`) e `PROVIDES` do componente, com a evidência na classe da aplicação ou na configuração do OpenAPI. Quando houver, `@OpenAPIDefinition(info = @Info(title, description))` dá o nome e a descrição.
+A API em si: `Api` (`kind: http`, `name`) e `PROVIDES` do componente, com a evidência no ponto de entrada da aplicação ou na configuração da API. Ficam de fora as rotas de saúde e de métricas, a documentação navegável, as rotas de teste e as operações com caminho montado em execução, que vão para as lacunas.
 
-Ficam de fora:
-- `/actuator/**`, `/error`, o swagger-ui e os controllers de teste;
-- operações com caminho montado em execução, que vão para as lacunas.
+## Chamadas
 
-As anotações do springdoc e do Swagger (`@Operation`, `@ApiResponse`, `@Schema`) são a melhor fonte quando existem.
+**O que obter:** as APIs que o componente chama, de quem são, e cada operação que ele usa.
 
-## Eventos (`asyncapi`)
-
-O grafo guarda o **endereço do canal** e a **direção**: `Topic` com `kind` (`topic`, ou `queue` para fila), `PUBLISHES` e `SUBSCRIBES`.
-
-| Onde | Direção |
-|---|---|
-| `@KafkaListener(topics)`, `@RabbitListener(queues)`, `@JmsListener(destination)`, `@SqsListener` | `SUBSCRIBES` |
-| `KafkaTemplate.send(topico, ...)`, `RabbitTemplate.convertAndSend(exchange, ...)`, `JmsTemplate.convertAndSend(destino, ...)` | `PUBLISHES` |
-| Spring Cloud Stream: bean `Consumer`/`Function`/`Supplier`, com `spring.cloud.stream.bindings.<função>-in-0.destination` (consome) e `-out-0.destination` (publica). Também `StreamBridge.send` | Pela binding |
-| Node (`kafkajs`, `amqplib`), Go (`sarama`, `franz-go`, `kafka-go`), Python (`confluent-kafka`, `aiokafka`, `pika`) | Pela chamada |
-
-**Placeholders.** Resolva `${...}` pelo `application.yml` padrão, inclusive o valor default (`${app.topic:orders.created}` é `orders.created`). Se o valor só existir num perfil, numa variável de ambiente ou num values do Helm, o canal vai para as lacunas, com o nome da propriedade. Nunca use `${...}` num endereço.
-
-A evidência do tópico é a linha da configuração que dá o nome. A da relação é a chamada ou o listener.
-
-No RabbitMQ, quem consome lê uma fila e quem publica escreve num exchange. Use a fila em `SUBSCRIBES` e o exchange em `PUBLISHES`. Se a declaração do binding estiver no código, registre nas lacunas a ligação entre os dois.
-
-## Quem o componente chama (`http-clients`)
-
-| Onde | Serviço chamado e operações |
-|---|---|
-| `@FeignClient(name, url, path)` com métodos `@GetMapping`... | O serviço vem do `name` ou do host da `url`; as operações, dos métodos |
-| `@HttpExchange`/`@GetExchange` em interfaces | O serviço vem do grupo ou da base URL; as operações, dos métodos |
-| `RestTemplate`, `RestClient`, `WebClient`, `axios`, `fetch`, `requests`, `httpx`, com base URL de configuração | O serviço vem do host da base URL; as operações, das chamadas com caminho literal |
+Comece pela configuração: ela diz para onde o componente fala (propriedades e variáveis com URL ou host, como `*.url`, `*.base-url`, `*_URL`, `*_HOST`). Siga cada uma até o código que a lê, e daí até as chamadas. Os clientes HTTP declarados (interfaces anotadas, clientes gerados a partir de um contrato) dão o serviço e as operações direto. O arquivo da stack diz como cada um aparece.
 
 Para cada serviço chamado:
 - `CONSUMES` do componente para `api:<serviço>/http`, com a evidência no cliente;
 - `CALLS` para cada `endpoint:<serviço>/<MÉTODO> <caminho>`, com a evidência no método que chama.
 
-O caminho é o que o provedor vê. Se a base URL tem caminho (`http://catalog-api:8080/v1`), ele entra no começo de cada operação.
+O serviço chamado é o do host da base URL ou o nome lógico do cliente. O caminho é o que o provedor vê: se a base URL tem caminho (`http://catalog-api:8080/v1`), ele entra no começo de cada operação. O destino que só existe num ambiente ou numa variável sem valor padrão vira lacuna. Chamadas a serviços de fora da organização (gateway de pagamento, API pública) entram do mesmo jeito.
 
-**Cliente que a tabela não cobre.** Parta da configuração, que diz para onde o componente fala:
-- propriedades e variáveis com URL ou host (`*.url`, `*.base-url`, `*_URL`, `*_HOST`);
-- `lb://<serviço>`;
-- blocos por cliente (`spring.cloud.openfeign.client.config.<nome>.url`).
+## Eventos
 
-Siga cada uma até o código que a lê, e daí até as chamadas. O destino que só existe num perfil ou numa variável de ambiente vira lacuna.
+**O que obter:** os tópicos e as filas em que o componente publica e que ele consome.
 
-Chamadas a serviços de fora da organização (gateway de pagamento, API pública) entram do mesmo jeito.
+O grafo guarda o **endereço do canal** e a **direção**: `Topic` com `kind` (`topic`, ou `queue` para fila), `PUBLISHES` e `SUBSCRIBES`. O consumidor aparece como um ouvinte registrado no canal, e o produtor, como um envio para ele. O arquivo da stack diz como cada biblioteca de mensageria aparece.
 
-## Contratos de consumidor (`pact`)
+A evidência do tópico é a linha da configuração que dá o nome; a da relação, o envio ou o ouvinte. Num broker em que quem publica escreve num ponto de troca e quem consome lê uma fila ligada a ele, use a fila em `SUBSCRIBES` e o ponto de troca em `PUBLISHES`, e registre nas lacunas a ligação entre os dois. Com um documento de contrato dos eventos no repositório, ele dá também o `Contract` e o `SPECIFIED_BY`.
 
-Os pacts vêm do repositório (`pacts/`, `target/pacts/`, `build/pacts/`) ou do Pact Broker (`GET /pacts/provider/<p>/consumer/<c>/latest`). Para cada um:
-- `Contract` (`kind: pact`, chave `contract:pact/<consumidor>→<provedor>`);
+## Dados
+
+**O que obter:** as tabelas, coleções e outros conjuntos de dados que o componente define, lê e escreve.
+
+O mapeamento dos dados (entidades, modelos, esquemas) e as consultas do código mostram o que ele usa. O arquivo da stack diz como cada biblioteca de acesso a dados aparece.
+
+- **`Dataset`:** a chave `dataset:<componente>/<nome>`, com `store` (`relational`, `document`, `key-value`) e `kind` (`table`, `collection`).
+- **`OWNS_DATA`:** só quando o mapeamento é do próprio componente, com a evidência na entidade ou no modelo.
+- **`READS` e `WRITES`:** pelas operações usadas no código, com a evidência na linha da primeira chamada.
+- **Fica de fora:** consulta montada em execução e nome que não é literal, que vão para as lacunas.
+- **Migrações de esquema:** confirmam nomes de tabela, mas não são acesso.
+
+## Contratos
+
+**O que obter:** os contratos em que o componente é consumidor, quando a organização registra o que cada consumidor espera da API de outro.
+
+Eles ficam no repositório do componente, em geral junto dos testes ou como artefato deles. Um registro central de contratos é de outra fonte. Para cada contrato:
+- `Contract`, com o `kind` do formato entre os valores do modelo e a chave pela receita;
 - `SPECIFIED_BY` da API do provedor para o contrato;
 - `CONSUMES`;
-- `CALLS` para cada interação que case com uma operação conhecida.
+- `CALLS` para cada interação que corresponda a uma operação conhecida do provedor.
 
-Interação sem operação conhecida fica só no `CONSUMES`. Não gere pact: ele é resultado de teste.
+Interação sem operação conhecida fica só no `CONSUMES`. Não gere contratos: eles são produzidos pelos times. Um formato sem valor correspondente no modelo vai para as lacunas.
 
-## Dados (`data-access`)
+## Infraestrutura que ele usa
 
-| Onde | O que extrair |
+**O que obter:** os bancos, brokers, caches e armazenamentos que o componente usa, pelo motor (PostgreSQL, MongoDB, Kafka, Redis, RabbitMQ), e o tipo de acesso. É o que o código diz em qualquer ambiente: ele sabe que fala com um MongoDB, mas não qual servidor de cada ambiente.
+
+O motor aparece em mais de um lugar, e um só basta como evidência:
+- a dependência do driver, do cliente ou do starter (o driver do PostgreSQL, o starter de dados do MongoDB, o binder do Kafka);
+- o esquema da URL de conexão na configuração padrão (`jdbc:postgresql://`, `mongodb://`, `redis://`, `amqp://`);
+- a configuração do framework para aquele motor (as propriedades do Kafka, do Redis).
+
+O arquivo da stack diz onde cada framework declara isso.
+
+| Fato | Cuidado |
 |---|---|
-| JPA: `@Entity` + `@Table(name)`; Spring Data `JpaRepository` | `store: relational`, `kind: table` |
-| Spring Data MongoDB: `@Document(collection)`, `MongoRepository`, `MongoTemplate` | `store: document`, `kind: collection` |
-| JDBC/R2DBC, `JdbcTemplate` com SQL literal | `relational`, pela tabela no SQL |
-| Redis (`RedisTemplate`, `@RedisHash`) | `store: key-value` |
-| Prisma (`model` com `@@map`), TypeORM (`@Entity`), Mongoose (`model('X')`), Drizzle | Pelo modelo |
-| GORM (`TableName()`), `database/sql` com SQL literal, `mongo-driver` (`Collection("x")`) | Pelo modelo ou pela chamada |
-| SQLAlchemy (`__tablename__`), Django (`Meta.db_table`), `pymongo` | Pelo modelo ou pela chamada |
+| Que motor o componente usa | `USES_TECHNOLOGY` do componente para a tecnologia, com a chave em minúsculas (`tech:postgresql`, `tech:mongodb`, `tech:kafka`): a mesma que as fontes de infraestrutura usam para dizer o que cada servidor roda (`RUNS`). Antes de criar a chave, procure a tecnologia no grafo e use a dele |
+| Tipo de acesso | `access`: `read`, `write` ou `read-write`, pelo que o código faz (só consultas, só publica, lê e grava). Sem como saber, deixe de fora |
+| Banco embutido ou de teste | Um banco em memória (H2, SQLite de teste) ou um container de teste não é infraestrutura de execução: fica de fora |
 
-- **`Dataset`:** a chave `dataset:<componente>/<nome>`.
-- **`OWNS_DATA`:** só quando o mapeamento é do próprio componente, com a evidência na entidade.
-- **`READS` e `WRITES`:** pelos métodos usados no código, com a evidência na linha da primeira chamada.
-- **Fica de fora:** SQL montado em execução e nome que não é literal, que vão para as lacunas.
-- **Migrações:** confirmam nomes de tabela, mas não são acesso.
+Não registre o servidor, o banco ou o tópico de um ambiente (`USES_RESOURCE`, `HOSTED_ON`), nem leia os arquivos de configuração ou de implantação de cada ambiente para isso: a instância de cada ambiente é afirmada por quem lê o ambiente, e liga-se ao que o código diz pela tecnologia. Um endereço que só existe num ambiente também não é lacuna.
 
-## Organização e catálogo (`directory`, `service-catalog`)
-
-| Fato | Onde | Cuidado |
-|---|---|---|
-| Times, níveis e pessoas | O diretório. Também `catalog-info.yaml` do tipo `Group` (`spec.type`, `spec.parent`, `spec.members`) e os grupos do GitLab/GitHub, se a pessoa confirmar que refletem os times | Pessoa entra pelo login da fonte (`person:<login>`), sem e-mail se a fonte não o tiver. Níveis (`OrgLevel`) só os que a fonte mostra |
-| Dono (`OWNED_BY`) | `catalog-info.yaml` (`spec.owner`), o catálogo, o CMDB. Também `CODEOWNERS` com um time (`@org/time`) | Um usuário em `CODEOWNERS` não é um time. Sem time explícito, é lacuna, com o que achou como pista |
-| Domínio e sistema (`PART_OF`) | `catalog-info.yaml` (`spec.system`, `spec.domain`), o catálogo | A estrutura de grupos do git só se a pessoa confirmar que ela é a do negócio |
-| Subdomínios e níveis de domínio | O catálogo: domínios dentro de domínios (`spec.parent` de um `Domain` no Backstage) e o nome que a organização dá a cada nível (grupo de domínio, domínio de negócio) | Subdomínio: `domain:<pai>/<filho>`, com `PART_OF` para o pai. Nível: `DomainLevel` (`domain-level:<nome>`, com `order`, 1 no topo) e `AT_LEVEL` de cada domínio. Só os níveis que a fonte nomeia |
-| Criticidade | O catálogo ou o CMDB (classificação de criticidade, tier) | `criticality` do `Component` no retrato de `service-catalog`: `critical`, `high`, `medium`, `low`. Uma escala diferente só se a pessoa disser a correspondência. Nunca pelo código |
-| Tipos de componente | O vocabulário da organização para o papel dos componentes (External Service, BFF, Domain Service): o catálogo (os tipos e as camadas declarados nele), ou o documento de arquitetura de referência que a pessoa confirmar como o registro oficial. No `catalog-info.yaml`, `spec.type` com um papel (`bff`, `vendor-proxy`) é tipo; com uma natureza (`service`, `website`, `library`) é só o `kind` (`website` é `web`) | `ComponentType` (`component-type:<nome>`) com o nome da organização. Os padrões fazem parte da camada (`PART_OF` entre tipos), e o `reach` (`external`, `domain`, `internal`) vai só na camada: os de baixo o herdam. Cada componente com `OF_TYPE` para um tipo só, o mais específico. Sem o vocabulário da organização, não crie tipos: é lacuna |
-| Canais | O catálogo de canais ou de produtos digitais, o diretório de apps e sites que a pessoa indicar | `Channel` (`channel:<nome>`) com `OF_TYPE` para o `ChannelType` (`channel-type:<nome>`, o tipo de canal da organização) e `OWNED_BY` do time que decide sobre a base. `COMPOSES` só do que é entregue no canal: a casca (o app, o host dos micro-frontends, o software do terminal) com `role: base`, cada funcionalidade com `role: module`. Os serviços por trás não compõem o canal: aparecem pelas dependências. O público do canal e como uma mudança chega a ele não entram |
-| Componentes de infraestrutura | O catálogo: servidores de banco, brokers e gateways mantidos como produto, com `kind: infra` | — |
-
-## Infraestrutura, rotas e configuração (`k8s-infra`, `k8s-routes`, `service-config`)
-
-| Fato | Onde | Cuidado |
-|---|---|---|
-| Ambientes | Namespaces e clusters (`kubectl get ns`, a label `panorama-graph.io/environment`), pastas e arquivos por ambiente (`values-dev.yaml`, `k8s/prd/`) | O nome é livre (`dev`, `hml`, `prd`). O `kind` é fixo (`development`, `test`, `staging`, `production`): pergunte se não for óbvio. Um `docker-compose` de teste local não é ambiente |
-| Servidores, brokers, caches | StatefulSets e Services do cluster, charts de dependência, a CLI da nuvem (`az postgres flexible-server list`, `aws rds describe-db-instances`) | Instância: `resource:<ambiente>/<nome>`, com `IN_ENVIRONMENT` e `RUNS` (a tecnologia e a versão da imagem ou do serviço gerenciado) |
-| Bancos, buckets | Variáveis de conexão por ambiente (`SPRING_DATASOURCE_URL`, `MONGODB_URI`), a CLI da nuvem | Recurso lógico: `resource:<ambiente>/<instância>/<nome>`, com `HOSTED_ON` na instância. Só o servidor e o nome, nunca usuário ou senha |
-| Que recurso o componente usa | Variáveis do Deployment ou dos values por ambiente (`*_URL`, `*_HOST`, `KAFKA_BOOTSTRAP_SERVERS`) | `USES_RESOURCE` com `access` (`read`, `write`, `read-write`) e a evidência no nome da variável. Um retrato por componente e ambiente (`service-config`) |
-| Tópico no broker | A configuração do componente aponta o broker, e o código dá o tópico | `HOSTED_ON` do tópico para o broker, no retrato de `service-config` |
-| Rotas | `Ingress` (host, path, backend), `HTTPRoute`, rotas do API gateway | `ROUTES` do gateway ou ingress para o componente, com `host` e `path`. `REACHES_VIA` quando um componente chama outro pelo gateway |
-
-## Implantação e versões expostas
-
-O que roda em cada ambiente vem do `graph-deployments`, que lê o cluster. À mão, só quando o Deployment tem as anotações `panorama-graph.io/component` e `panorama-graph.io/commit`. Sem o commit, registre a lacuna.
-
-Uma versão de API exposta à parte (o Service `orders-api-v2`, que seleciona os pods do componente) pode entrar sem o `DEPLOYED_IN`, num retrato da fonte do adaptador:
-
-```json
-{
-  "source": "k8s-deployments",
-  "scope": { "cluster": "prd", "namespace": "orders" },
-  "observedAt": "2026-10-23T12:00:00Z",
-  "evidenceBase": "prd/orders/Service/orders-api-v2",
-  "nodes": [{ "key": "api:orders-api/v2/http", "type": "Api", "props": { "kind": "http", "version": "v2", "name": "orders-api-v2" } }],
-  "relations": [
-    { "type": "PROVIDES", "from": "component:orders-api", "to": "api:orders-api/v2/http" },
-    { "type": "VERSION_OF", "from": "api:orders-api/v2/http", "to": "api:orders-api/http" }
-  ]
-}
-```
-
-Se o `sources_status` já mostra `k8s-deployments` nesse escopo, não envie: o adaptador já afirma.
+**Valores com variável.** Resolva uma referência a variável (`${app.topic:orders.created}`) pelo valor padrão do próprio arquivo, que vale para a linha principal. Sem valor padrão, ela vai para as lacunas, com o nome da variável. Nunca use uma referência sem valor como nome.
 
 ## Versões de APIs e tópicos
 
-Sempre que achar a versão de uma operação, de uma API ou de um tópico, em qualquer padrão, leve-a à carga. Ela pode estar no caminho, no host, no nome do tópico, num cabeçalho, no media type ou numa anotação.
+Sempre que achar a versão de uma operação, de uma API ou de um tópico, em qualquer padrão, leve-a à carga. Ela pode estar no caminho, no host, no nome do tópico, num cabeçalho, no tipo de mídia ou numa anotação.
 
 O formato é `v<N>` (só a maior). A release do componente não é versão de interface. Interface sem versão é o caso comum: não invente uma.
 
 | Versionamento | Na carga |
 |---|---|
 | No caminho (`/v2/orders`) | `api:<serviço>/v2/http` com `version: v2`, e os endpoints `endpoint:<serviço>/v2/<MÉTODO> /v2/orders`. Uma API por versão, no provedor e nos clientes |
-| No host (`orders-api-v2`) | O cliente consome `api:orders-api/v2/http`, mas chama os endpoints do código, sem versão (`endpoint:orders-api/GET /orders`). O provedor só afirma a API do código. A versão exposta vem da implantação (seção acima) |
+| No host (`orders-api-v2`) | O cliente consome `api:orders-api/v2/http`, mas chama os endpoints do código, sem versão (`endpoint:orders-api/GET /orders`). O provedor só afirma a API do código. A versão exposta, ligada à do código, é afirmada por quem lê a implantação |
 | No nome do tópico (`order-created.v2`) | `topic:order-created.v2`, com `version: v2` |
-| Outro padrão (cabeçalho, media type) | A versão na chave e em `version`, com a evidência onde ela aparece. Se não tiver certeza de que ela separa interfaces que convivem, registre a lacuna |
+| Outro padrão (cabeçalho, tipo de mídia) | A versão na chave e em `version`, com a evidência onde ela aparece. Se não tiver certeza de que ela separa interfaces que convivem, registre a lacuna |
 
 As regras completas estão em [../produto/MODELO.md](../produto/MODELO.md#versões-de-apis-e-tópicos). Quando os lados discordam (o cliente chama a v2 e o provedor não tem v2), use o que cada fonte diz e registre a diferença.
