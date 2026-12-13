@@ -26,8 +26,8 @@ Vêm do ambiente ou do `.env` da pasta onde o agente roda.
 |---|---|
 | `LLM_PROVIDER` | `openai-compatible` (padrão), `anthropic` ou `module` |
 | `LLM_MODEL` | O modelo, como o provedor o nomeia (obrigatória) |
-| `LLM_BASE_URL` | O endereço da API; obrigatório no `openai-compatible` |
-| `LLM_API_KEY` | A chave do provedor, quando ele pede. No `anthropic`, também serve a `ANTHROPIC_API_KEY` |
+| `LLM_BASE_URL` | O endereço da API, obrigatório no `openai-compatible`: a base (`https://api.openai.com/v1`), à qual o agente acrescenta `/chat/completions`, ou a URL completa, terminada em `/chat/completions`, usada como está, com a query ([Azure](#azure-openai)) |
+| `LLM_API_KEY` | A chave do provedor, quando ele pede, enviada como `Authorization: Bearer`. No `anthropic`, também serve a `ANTHROPIC_API_KEY`. Um provedor que pede outro cabeçalho, como a Azure (`api-key`), recebe a chave por `llm.headers` |
 | `LLM_MODULE` | No `module`, o módulo do cliente |
 | `LLM_EFFORT` | No `anthropic`, o esforço de raciocínio (`low` a `max`) |
 | `LLM_CONTEXT_WINDOW` | A janela do modelo, em tokens (padrão 200000). Define quando compactar |
@@ -80,3 +80,25 @@ O `panorama-agent.config.json`. Todo caminho é relativo ao próprio arquivo.
 Os analistas chamam muitas ferramentas em sequência. Um modelo fraco em chamadas de ferramenta erra o formato e gasta passos. O custo aparece no rastro quando o provedor o informa (o OpenRouter informa); nos demais, ficam os tokens.
 
 Ajuste `LLM_CONTEXT_WINDOW` à janela real do modelo. Se ela for maior que a do modelo, a compactação chega tarde e a chamada falha por tamanho; se for menor, a compactação acontece cedo demais e o analista perde detalhes.
+
+## Azure OpenAI
+
+A Azure usa o `openai-compatible`, por um de dois endereços:
+
+| API | `baseUrl` (ou `LLM_BASE_URL`) | `model` (ou `LLM_MODEL`) | `compactionModel` |
+|---|---|---|---|
+| v1 (recomendada) | `https://<recurso>.openai.azure.com/openai/v1` | O nome do deployment | O nome de outro deployment, se quiser |
+| Deployments | A URL completa que o portal mostra, com o deployment e o `api-version`: `https://<recurso>.openai.azure.com/openai/deployments/<deployment>/chat/completions?api-version=2024-10-21` | O nome do deployment: a Azure usa o da URL, e o valor fica só no registro da execução (`run.json`) | Não use: o compactador chama a mesma URL, e roda no mesmo deployment |
+
+A chave vai no cabeçalho `api-key`, e não em `LLM_API_KEY`, que manda `Authorization: Bearer` (o cabeçalho dos tokens do Entra ID):
+
+```json
+"llm": {
+  "provider": "openai-compatible",
+  "baseUrl": "https://<recurso>.openai.azure.com/openai/v1",
+  "model": "gpt4o",
+  "headers": { "api-key": "${AZURE_OPENAI_API_KEY}" }
+}
+```
+
+Não ponha `/chat/completions` numa base que não seja a URL completa do provedor: o agente usa como está tudo o que termina nele, e acrescenta o caminho no resto.
