@@ -71,4 +71,4 @@ Diga o que falta e qual fonte deveria afirmar, sem propor carga manual para esco
 ## Saída
 
 - **Pergunta pontual:** a resposta, com o exemplo e a seção do `MODELO.md`.
-- **Desenho:** o mapa de modelagem (conceito da organização, nó ou relação, chave de exemplo, fonte que afirma) e a lista de lacunas, para a pessoa revisar antes de qualquer carga ou adaptador.
+- **Desenho:** o mapa de modelagem (conceito da organização, nó ou relação, chave de exemplo, o sistema da organização que afirma) e a lista de lacunas, para a pessoa revisar antes de qualquer carga ou adaptador.

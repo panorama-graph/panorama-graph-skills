@@ -1,0 +1,23 @@
+{
+  "gitlabGroups": ["loja/servicos", "loja/web"],
+  "instructions": "Repositórios com o tópico 'template' ou 'sandbox' no GitLab não são componentes: registre a lacuna e não proponha fatos.",
+  "context": [
+    { "path": "contexto/framework-loja.md" },
+    { "path": "contexto/referencias", "load": "on-demand" }
+  ],
+  "sources": [
+    {
+      "module": "fontes/registro-de-filas.ts",
+      "options": { "file": "fontes/dados/filas.json", "baseUrl": "https://filas.example.com" }
+    }
+  ],
+  "skills": { "include": ["panorama-graph-ingestao", "panorama-graph-modelo"] },
+  "mcpServers": {
+    "wiki": {
+      "url": "https://wiki-mcp.example.com/mcp",
+      "headers": { "authorization": "Bearer ${WIKI_MCP_TOKEN}" },
+      "tools": ["page_search", "page_get"]
+    }
+  },
+  "concurrency": 2
+}

@@ -1,0 +1,29 @@
+{
+  "exportedAt": "2026-12-01T06:00:00Z",
+  "filas": [
+    {
+      "nome": "pedidos.pedido-criado",
+      "tipo": "topico",
+      "versao": null,
+      "produtores": ["orders-api"],
+      "consumidores": ["billing-worker", "notifications-worker"],
+      "situacao": "ativa"
+    },
+    {
+      "nome": "pedidos.pedido-cancelado.v2",
+      "tipo": "topico",
+      "versao": "v2",
+      "produtores": ["orders-api"],
+      "consumidores": ["billing-worker"],
+      "situacao": "ativa"
+    },
+    {
+      "nome": "antifraude.analise",
+      "tipo": "fila",
+      "versao": null,
+      "produtores": ["checkout-api"],
+      "consumidores": [],
+      "situacao": "desativada"
+    }
+  ]
+}

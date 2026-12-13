@@ -8,6 +8,7 @@ Skills para agentes de IA (Claude Code, Copilot no VS Code e outros que leem o f
 | [panorama-graph-modelo](skills/panorama-graph-modelo/SKILL.md) | Explica os conceitos do modelo e ajuda a decidir **como representar a organização** no grafo: domínio, sistema ou componente; natureza (`kind`) ou tipo da organização; canal ou componente; times e níveis; APIs, tópicos e versões; recursos, bancos e datasets. Liga cada pergunta da organização aos fatos que ela exige e à consulta que a responde, e entrega um mapa de modelagem com as lacunas. Não carrega nada | Nenhum; com o grafo no ar, revisa a modelagem pelas consultas |
 | [panorama-graph-adaptador](skills/panorama-graph-adaptador/SKILL.md) | Ajuda a **implementar um adaptador**: um programa que lê uma fonte da organização (diretório, catálogo, CMDB, inventário da nuvem) e publica os fatos dela no grafo a cada execução. Em TypeScript, com o SDK `@panorama-graph/sdk`; em outra linguagem, pelo REST. Cobre a escolha da fonte e do escopo, o mapeamento para o modelo, a tradução como função pura, o tratamento das respostas, os testes e a operação. Traz um adaptador de exemplo completo | Node.js 22 para o exemplo; a API do grafo no ar para o dry-run |
 | [panorama-graph-carga-manual](skills/panorama-graph-carga-manual/SKILL.md) | Alimenta o grafo com a arquitetura real de repositórios que ainda não usam os adaptadores, **sem modificar os projetos**: o agente explora cada repositório, gera o pacote `build/architecture` de cada componente (pelo plugin Gradle aplicado por init script, quando dá, e pela leitura do código no que faltar) e o YAML do `graph-seed` para a organização, valida por dry-run e importa com confirmação | Uma instância do grafo no ar (API e `graph-receiver`), `curl` e `jq`; `docker` com a imagem dos adaptadores (ou `GRAPH_SEED`) para a organização; para projetos Gradle, o plugin publicado num repositório Maven |
+| [panorama-graph-agente](skills/panorama-graph-agente/SKILL.md) | Ajuda a **usar e estender o [panorama-graph-agent](https://github.com/panorama-graph/panorama-graph-agent)**, a CLI que lê o código dos componentes de um recorte do grafo e propõe os retratos deles: instalar, configurar o LLM, o grafo e o GitLab, conferir, analisar, revisar a execução e enviar com a confirmação de uma pessoa; e o que a organização acrescenta (documentos de contexto, fontes próprias em TypeScript, MCPs de leitura, um cliente de LLM próprio), num repositório de extensão | Node.js 22.18+; o agente e as skills de ingestão e de modelo instaladas |
 
 A **ingestão** é a skill geral: ela só depende da API e de nenhuma outra peça. A **carga manual** gera os artefatos de build e os envia pelo receptor, com a mesma tradução que o plugin Gradle usa. Vale quando se quer o mesmo resultado que o plugin vai dar, em projetos Gradle.
 
@@ -60,4 +61,12 @@ Para um adaptador, peça ao agente, por exemplo: "escreva um adaptador que publi
 cd skills/panorama-graph-adaptador/exemplos/adaptador-diretorio
 npm install && npm run lint && npm test
 GRAPH_API_URL=http://localhost:3200 DIRETORIO_DIR=fixtures TENANT=example npm start -- --dry-run
+```
+
+Para o agente de análise, peça, por exemplo: "rode o panorama-agent no sistema checkout e me mostre o que ele propõe" ou "escreva uma fonte do panorama-agent que leia o nosso registro de filas". A skill roda o `check`, a análise e a revisão, e só envia ao grafo quando a pessoa pedir. Nas extensões, ela escreve o contexto, a fonte e a configuração, e compara uma análise antes e depois. O exemplo de repositório de extensão está em [exemplos/extensao/](skills/panorama-graph-agente/exemplos/extensao/):
+
+```bash
+cd skills/panorama-graph-agente/exemplos/extensao
+npm install && npm run lint && npm test
+npm run check
 ```

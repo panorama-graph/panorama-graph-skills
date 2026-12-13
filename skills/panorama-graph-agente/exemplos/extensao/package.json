@@ -1,0 +1,20 @@
+{
+  "name": "loja-panorama-agent",
+  "private": true,
+  "type": "module",
+  "description": "Extensão do panorama-agent da Loja de exemplo: contexto do framework, o registro de filas como fonte própria e os MCPs de leitura",
+  "scripts": {
+    "check": "panorama-agent check",
+    "analyze": "panorama-agent analyze",
+    "lint": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@panorama-graph/agent": "^0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0",
+    "tsx": "^4.23.0"
+  }
+}
